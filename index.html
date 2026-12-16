@@ -1,0 +1,2802 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<title>KODA</title>
+<meta name="claude:search" content="KODA est une application sociale mobile en français avec trois onglets : un fil d'actualité, une messagerie et un profil. On y publie des messages avec photo, on aime et commente les publications, on discute avec des contacts et on modifie son profil. Elle ressemble à Facebook ou Messenger, en bleu et blanc, avec des cartes arrondies. Les comptes, publications, photos et messages sont stockés en ligne.">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&amp;display=swap">
+<style>
+:root{
+  color-scheme:light;
+  --blue:#1667f2; --blue-d:#0f52c9; --blue-200:#c9dcfc; --blue-100:#e8effd; --blue-50:#f3f7fe;
+  --ink:#0f172a; --ink-2:#344054; --muted:#667085; --faint:#98a2b3; --line:#e8ebf1; --fill:#f2f4f8; --danger:#dc3545;
+  --tab-h:52px; --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+  --font:"Nunito","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+html{color-scheme:light;background:#fff}
+body{position:fixed;inset:0;width:100%;font-family:var(--font);font-size:14px;line-height:1.35;color:var(--ink);background:#fff;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+input,textarea,select{font:inherit;color:inherit;border:0;outline:0;background:none;border-radius:0;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text}
+textarea{resize:none}
+input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;display:none}
+img,svg{display:block}
+img{pointer-events:none;-webkit-user-drag:none;user-drag:none}
+h1,h2,h3{line-height:1.15;text-wrap:balance}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+.i{display:inline-flex;flex:none}
+.ic{flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- Coque de l'app ---------- */
+#app{position:relative;width:100%;max-width:480px;height:var(--app-h,100%);margin:0 auto;background:#fff;overflow:hidden;display:flex;flex-direction:column;isolation:isolate}
+@media (min-width:520px){
+  body{display:flex;align-items:center;justify-content:center;background:linear-gradient(160deg,#eef2fa,#f8faff)}
+  #app{height:min(880px,calc(100% - 32px));max-width:410px;border-radius:30px;box-shadow:0 30px 80px -28px rgba(22,50,120,.35),0 0 0 1px var(--line)}
+}
+#views{position:relative;flex:1;min-height:0}
+.view{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;background:#fff;visibility:hidden;opacity:0;transition:opacity .18s ease,visibility 0s linear .18s}
+.view.active{visibility:visible;opacity:1;transition:opacity .18s ease}
+/* Seule la zone .scroll défile ; en-têtes et barre d'onglets ne bougent jamais. */
+.scroll{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.bar{position:relative;z-index:5;flex:none;background:#fff;border-bottom:1px solid transparent;transition:border-color .2s}
+.bar.scrolled{border-bottom-color:var(--line)}
+
+/* ---------- Barre d'onglets ---------- */
+#tabbar{display:flex;flex:none;position:relative;z-index:10;background:#fff;border-top:1px solid var(--line);padding-bottom:var(--safe-b)}
+.tab{flex:1;height:var(--tab-h);position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#475467;font-size:11px;font-weight:600}
+.tab[aria-selected="true"]{color:var(--blue);font-weight:700}
+.tab[aria-selected="true"]::after{content:"";position:absolute;bottom:2px;left:50%;width:24px;height:2px;margin-left:-12px;border-radius:2px;background:var(--blue)}
+#app.kb #tabbar{display:none}
+
+/* ---------- Boutons-icônes ---------- */
+.icon-btn{position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--ink);flex:none}
+.icon-btn:active{background:var(--fill)}
+.badge-dot{position:absolute;top:7px;right:8px;width:9px;height:9px;border-radius:50%;background:var(--blue);border:2px solid #fff}
+
+/* ---------- Accueil ---------- */
+.home-bar{display:flex;align-items:center;justify-content:space-between;padding:calc(6px + var(--safe-t)) 6px 6px 14px}
+.logo-btn{display:flex;align-items:center;height:38px;padding-right:12px}
+.logo{height:21px;width:auto;color:var(--blue)}
+.head-actions{display:flex;align-items:center}
+.home-compose{display:flex;align-items:center;gap:10px;padding:8px 6px 8px 14px;border-bottom:1px solid var(--line)}
+.pill{flex:1;min-width:0;display:flex;align-items:center;height:36px}
+.pill-text{flex:1;min-width:0;height:100%;text-align:left;color:var(--muted);font-size:14.5px}
+.pill-cam{width:38px;height:36px;display:grid;place-items:center;color:var(--ink)}
+.feed{display:flex;flex-direction:column}
+
+/* ---------- Avatars ---------- */
+.av{--s:40px;width:var(--s);height:var(--s);border-radius:50%;flex:none;display:inline-grid;place-items:center;overflow:hidden;color:#fff;font-weight:800;font-size:calc(var(--s) * .38);letter-spacing:.02em;user-select:none}
+.av img{width:100%;height:100%;object-fit:cover}
+
+/* ---------- Publications : à plat, comme du papier ---------- */
+.post{padding:12px 0 0;border-bottom:1px solid var(--line);background:#fff}
+.post-head{display:flex;align-items:center;gap:10px;padding:0 4px 0 14px}
+.post-who{flex:1;min-width:0}
+.post-who .name{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{display:flex;align-items:center;gap:5px;margin-top:1px;font-size:12px;color:var(--muted)}
+.meta i{font-style:normal}
+.post-head .icon-btn{width:36px;height:36px;color:#475467}
+.post-text{padding:9px 14px 0;font-size:15px;line-height:1.42;white-space:pre-wrap;word-break:break-word}
+.post-img{width:100%;height:auto;max-height:480px;object-fit:cover;margin-top:10px;background:var(--fill)}
+.post-stats{display:flex;align-items:center;gap:14px;padding:9px 14px 0;font-size:12.5px;color:var(--muted)}
+.likes{display:flex;align-items:center;gap:6px;font-weight:600}
+.like-dot{width:17px;height:17px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center}
+.grow{flex:1}
+.lnk{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:12.5px}
+.lnk:active{color:var(--blue)}
+.post-actions{display:grid;grid-template-columns:repeat(3,1fr);margin-top:3px}
+.act{position:relative;min-width:0;height:40px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:700;color:#475467}
+.act:active{background:var(--fill)}
+.act .on{display:none}
+.act.liked{color:var(--blue)}
+.act.liked .on{display:block}
+.act.liked .off{display:none}
+.act.pulse .on{animation:pop .32s ease}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+
+/* ---------- Discussion ---------- */
+.screen-head{display:flex;align-items:center;justify-content:space-between;padding:calc(8px + var(--safe-t)) 6px 0 14px}
+.screen-head h1{font-size:21px;font-weight:800;letter-spacing:-.01em}
+.searchbar{display:flex;align-items:center;gap:8px;height:36px;margin:8px 14px;padding:0 12px;border-radius:8px;background:var(--fill);color:var(--muted)}
+.searchbar input{flex:1;min-width:0;font-size:14px;color:var(--ink)}
+.searchbar input::placeholder{color:var(--muted);opacity:1}
+.conv{display:flex;align-items:center;gap:12px;padding:0 14px;cursor:pointer}
+.conv:active{background:var(--fill)}
+.conv-body{flex:1;min-width:0;display:grid;grid-template-columns:1fr auto;column-gap:8px;row-gap:2px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.conv:last-child .conv-body{border-bottom:0}
+.conv-name{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-time{font-size:11.5px;color:var(--muted)}
+.conv-last{font-size:13.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv.unread .conv-name{font-weight:800}
+.conv.unread .conv-last{color:var(--ink);font-weight:600}
+.conv.unread .conv-time{color:var(--blue);font-weight:700}
+.ubadge{justify-self:end;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--blue);color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center}
+
+/* ---------- Conversation ---------- */
+#chat{position:absolute;inset:0;z-index:20;background:#fff;display:flex;flex-direction:column;transform:translateX(100%);visibility:hidden;transition:transform .27s cubic-bezier(.2,.85,.25,1),visibility 0s linear .27s}
+#chat.open{transform:none;visibility:visible;transition:transform .27s cubic-bezier(.2,.85,.25,1)}
+.chat-head{flex:none;display:flex;align-items:center;gap:8px;padding:calc(6px + var(--safe-t)) 12px 6px 4px;border-bottom:1px solid var(--line)}
+.chat-title{flex:1;min-width:0}
+.chat-title b{display:block;font-size:15px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-title small{display:block;font-size:12px;color:var(--muted)}
+.chat-title small.live{color:var(--blue);font-weight:700}
+.msgs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 6px;background:#fff;display:flex;flex-direction:column}
+.day-sep{align-self:center;margin:12px 0 6px;font-size:11.5px;font-weight:700;color:var(--muted)}
+.row{display:flex;flex-direction:column;align-items:flex-start;margin-top:8px}
+.row.cont{margin-top:2px}
+.row.me{align-items:flex-end}
+.row .who{margin:0 8px 2px;font-size:12px;font-weight:700;color:var(--muted)}
+.bubble{max-width:78%;padding:7px 12px;border-radius:16px 16px 16px 4px;background:#f0f2f6;font-size:14.5px;white-space:pre-wrap;word-break:break-word}
+.row.me .bubble{border-radius:16px 16px 4px 16px;background:var(--blue);color:#fff}
+.row .time{margin:2px 6px 0;font-size:10.5px;color:var(--muted)}
+.typing{display:flex;gap:4px;padding:11px 12px}
+.typing i{width:6px;height:6px;border-radius:50%;background:#9aa6bd;animation:blink 1.1s infinite ease-in-out}
+.typing i:nth-child(2){animation-delay:.15s}
+.typing i:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,80%,100%{opacity:.35;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+.send-bar{flex:none;display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(8px + var(--safe-b));border-top:1px solid var(--line);background:#fff}
+.send-bar textarea{flex:1;min-width:0;min-height:38px;max-height:110px;padding:9px 12px;border-radius:8px;background:var(--fill);font-size:14.5px;line-height:1.3}
+.send-btn{flex:none;width:38px;height:38px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center}
+.send-btn:disabled{background:var(--blue-200);cursor:default}
+
+/* ---------- Profil (façon TikTok) ---------- */
+.p-bar{display:grid;grid-template-columns:38px 1fr 38px;align-items:center;padding:calc(6px + var(--safe-t)) 6px 6px}
+.p-bar h1{grid-column:2;text-align:center;font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-bar .icon-btn{grid-column:3}
+.p-head{display:flex;flex-direction:column;align-items:center;padding:14px 16px 16px;text-align:center}
+.avatar-wrap{position:relative;width:92px;height:92px}
+.avatar-wrap .av{display:grid}
+.cam-badge{position:absolute;right:-3px;bottom:-3px;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;border:2px solid #fff;display:grid;place-items:center}
+.p-handle{margin-top:10px;font-size:15px;font-weight:800}
+.p-stats{display:flex;justify-content:center;gap:26px;margin-top:12px}
+.p-stat b{display:block;font-size:17px;font-weight:800;line-height:1.2}
+.p-stat span{font-size:12.5px;color:var(--muted)}
+.p-btns{display:flex;justify-content:center;gap:8px;width:100%;margin-top:14px}
+.btn-grey{flex:1;max-width:166px;height:36px;border-radius:6px;background:var(--fill);font-size:14px;font-weight:700}
+.btn-grey:active{background:#e6e9ef}
+.p-bio{margin-top:12px;max-width:320px;font-size:13.5px;line-height:1.4;color:var(--ink-2);white-space:pre-wrap;word-break:break-word}
+.p-bio.add{height:32px;padding:0 10px;color:var(--muted);font-weight:700}
+.p-meta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;margin-top:6px;font-size:12px;color:var(--muted)}
+.p-meta span{display:inline-flex;align-items:center;gap:4px}
+.ptabs{position:sticky;top:0;z-index:4;display:grid;grid-template-columns:1fr 1fr;background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ptab{position:relative;height:44px;display:grid;place-items:center;color:var(--faint)}
+.ptab[aria-selected="true"]{color:var(--blue)}
+.ptab[aria-selected="true"]::after{content:"";position:absolute;left:28%;right:28%;bottom:-1px;height:2px;background:var(--blue)}
+.pbody{min-height:calc(100% - 46px);background:#fff}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px}
+.tile{position:relative;display:block;width:100%;aspect-ratio:3/4;overflow:hidden;color:#fff;background:var(--fill)}
+.tile img{width:100%;height:100%;object-fit:cover}
+.tile::after{content:"";position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(transparent,rgba(0,0,0,.42));pointer-events:none}
+.t-text{position:absolute;inset:0;display:grid;place-items:center;padding:12px 10px 26px;text-align:center}
+.t-text span{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;font-weight:700;line-height:1.3;word-break:break-word}
+.t-likes{position:absolute;z-index:1;left:7px;bottom:6px;display:flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700;text-shadow:0 1px 3px rgba(0,0,0,.45)}
+.empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:40px 24px;text-align:center;color:var(--muted);font-size:14px}
+.empty .ic{color:#c4cad6}
+.empty.small{gap:8px;padding:28px 20px;font-size:13.5px}
+
+/* ---------- Plein écran : recherche et liste de publications ---------- */
+.fs{position:absolute;inset:0;z-index:30;background:#fff;display:flex;flex-direction:column;opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .2s,transform .22s,visibility 0s linear .22s}
+.fs.open{opacity:1;visibility:visible;transform:none;transition:opacity .2s,transform .22s}
+.s-head{flex:none;display:flex;align-items:center;gap:2px;padding:calc(6px + var(--safe-t)) 12px 6px 4px;background:#fff;border-bottom:1px solid var(--line)}
+.s-head h2{flex:1;font-size:16px;font-weight:800}
+.s-head .searchbar{flex:1;margin:0;height:36px}
+.s-body{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:#fff}
+.s-sec{padding:14px 14px 4px;font-size:11.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.person{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#fff;cursor:pointer}
+.person+.person{border-top:1px solid var(--line)}
+.person:active{background:var(--fill)}
+.person b{display:block;font-size:14.5px;font-weight:700}
+.person small{color:var(--muted);font-size:12.5px}
+.person .chip{margin-left:auto;padding:5px 12px;border-radius:6px;background:var(--fill);color:var(--ink-2);font-size:12.5px;font-weight:700}
+
+/* ---------- Feuilles (bottom sheets) ---------- */
+#sheet-root{position:absolute;inset:0;z-index:50;pointer-events:none}
+.sheet-wrap{position:absolute;inset:0;pointer-events:auto}
+.backdrop{position:absolute;inset:0;background:rgba(9,20,52,.45);opacity:0;transition:opacity .25s}
+.sheet-wrap.open .backdrop{opacity:1}
+.sheet{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;max-height:92%;padding-bottom:var(--safe-b);background:#fff;border-radius:14px 14px 0 0;box-shadow:0 -6px 30px -10px rgba(9,20,52,.3);transform:translateY(102%);transition:transform .28s cubic-bezier(.2,.85,.25,1)}
+.sheet.tall{height:90%}
+.sheet-wrap.open .sheet{transform:none}
+.grab{flex:none;width:36px;height:4px;margin:8px auto 0;border-radius:2px;background:#d5dae3}
+.sheet>header{flex:none;display:flex;align-items:center;justify-content:space-between;padding:4px 6px 2px 16px}
+.sheet>header h2{font-size:16px;font-weight:800}
+.sheet .body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.sheet .pad{padding:6px 16px 14px}
+.foot{flex:none;padding:8px 16px 12px;border-top:1px solid var(--line)}
+.btn-primary{display:block;width:100%;height:44px;border-radius:8px;background:var(--blue);color:#fff;font-size:15px;font-weight:700}
+.btn-primary:active{background:var(--blue-d)}
+.btn-primary:disabled{background:var(--blue-200);cursor:default}
+.btn-primary.danger{background:var(--danger)}
+.btn-soft{display:block;width:100%;height:44px;border-radius:8px;background:var(--fill);color:var(--ink);font-size:15px;font-weight:700}
+.btn-soft:active{background:#e6e9ef}
+.row-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.confirm{padding:12px 16px 16px}
+.confirm h3{font-size:17px;font-weight:800}
+.confirm p{margin:6px 0 16px;color:var(--muted);font-size:14px}
+
+/* menus */
+.menu{padding:2px 10px 12px}
+.menu button{display:flex;align-items:center;gap:12px;width:100%;height:48px;padding:0 8px;border-radius:8px;font-size:15px;font-weight:600;text-align:left}
+.menu button:active{background:var(--fill)}
+.menu button.danger{color:var(--danger)}
+.menu .sub{padding:8px 8px 2px;color:var(--muted);font-size:12px}
+
+/* formulaires */
+.field{display:block;margin-top:12px}
+.field>label{display:block;margin-bottom:5px;font-size:12px;font-weight:700;color:var(--muted)}
+.field input,.field textarea{display:block;width:100%;padding:10px 12px;border-radius:8px;background:var(--fill);font-size:14.5px}
+.field .at{display:flex;align-items:center;gap:2px;padding:0 12px;border-radius:8px;background:var(--fill)}
+.field .at i{font-style:normal;font-weight:800;color:var(--muted)}
+.field .at input{flex:1;min-width:0;padding:10px 0;border-radius:0;background:none}
+.err{margin-top:10px;padding:8px 12px;border-radius:6px;background:#fdecee;color:#a3202c;font-size:13px;font-weight:700}
+.ep-avatar{display:flex;align-items:center;gap:14px;margin-top:4px}
+.btn-link{display:inline-flex;align-items:center;height:36px;padding:0 14px;border-radius:6px;background:var(--fill);color:var(--ink-2);font-size:14px;font-weight:700;cursor:pointer}
+
+/* nouvelle publication */
+.author{display:flex;align-items:center;gap:10px}
+.author b{display:block;font-size:15px;font-weight:700}
+.vis{position:relative;margin-top:2px;display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;background:var(--fill);color:var(--ink-2);font-size:12px;font-weight:700}
+.vis select{font-size:12px;font-weight:700;color:var(--ink-2);padding-right:2px;cursor:pointer}
+.cp-text{display:block;width:100%;min-height:130px;margin-top:12px;font-size:16px;line-height:1.4}
+.cp-text::placeholder{color:#8b95a8}
+.cp-img{position:relative;margin-top:8px}
+.cp-img img{width:100%;max-height:260px;object-fit:cover;border-radius:6px}
+.cp-img button{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:rgba(10,20,50,.6);color:#fff;display:grid;place-items:center}
+.cp-foot{display:flex;align-items:center;gap:10px}
+.cp-foot .btn-primary{flex:1}
+.add-photo{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:8px;background:var(--fill);color:var(--ink-2);font-size:14px;font-weight:700;cursor:pointer}
+
+/* commentaires */
+.cm-body{padding:4px 14px 8px}
+.cm{display:flex;align-items:flex-start;gap:10px;margin:10px 0}
+.cm-main{min-width:0}
+.cm-bubble{padding:7px 12px;border-radius:14px;background:var(--fill)}
+.cm-bubble b{display:block;font-size:13px;font-weight:700}
+.cm-bubble span{display:block;font-size:14px;white-space:pre-wrap;word-break:break-word}
+.cm-time{margin:2px 0 0 12px;font-size:11.5px;color:var(--muted)}
+.cm-form{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px 10px;border-top:1px solid var(--line)}
+.cm-form input{flex:1;min-width:0;height:38px;padding:0 12px;border-radius:8px;background:var(--fill);font-size:14px}
+
+/* notifications */
+.notif{display:flex;align-items:center;gap:10px;padding:10px 16px;cursor:pointer}
+.notif.new{background:var(--blue-50)}
+.notif-main{flex:1;min-width:0;font-size:14px}
+.notif-main small{display:block;margin-top:1px;font-size:12px;color:var(--muted)}
+.notif-ic{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--blue-100);color:var(--blue)}
+
+/* ---------- Toast ---------- */
+#toast{position:absolute;left:50%;top:calc(10px + var(--safe-t));z-index:60;max-width:calc(100% - 28px);padding:9px 14px;border-radius:10px;background:rgba(15,23,42,.94);color:#fff;font-size:13px;font-weight:600;text-align:center;transform:translate(-50%,-160%);opacity:0;pointer-events:none;transition:transform .25s ease,opacity .25s ease}
+#toast.show{transform:translate(-50%,0);opacity:1}
+#toast.act{pointer-events:auto;cursor:pointer}
+
+/* ---------- Focus des champs : anneau sur le conteneur ---------- */
+input:focus-visible,textarea:focus-visible,select:focus-visible{outline:none}
+.searchbar:focus-within,.field input:focus,.field textarea:focus,.field .at:focus-within,.cm-form input:focus,.send-bar textarea:focus{box-shadow:0 0 0 2px var(--blue)}
+.field .at input:focus{box-shadow:none}
+
+/* ---------- Comportement « vraie application » ---------- */
+#app,#views,#chat,.fs,#sheet-root{overflow:hidden}
+/* Les zones fixes ignorent tout glissement (la page autour ne bouge pas, pas de zoom) ;
+   seules les listes défilent, et uniquement à la verticale. */
+html,body,#app,#views,.view,#tabbar,.bar,#chat,.chat-head,.send-bar,.fs,.s-head,#sheet-root,.sheet-wrap,.backdrop,.sheet,.sheet>header,.foot,.cm-form,.grab,#auth,#oops,.pill-new{touch-action:none}
+.scroll,.msgs,.s-body,.sheet .body,.auth-scroll,textarea{touch-action:pan-y}
+
+
+/* ---------- Version en ligne : profils, « voir plus », nouvelles publications ---------- */
+.hit{display:contents}
+.hit[data-act],.post-who[data-act]{cursor:pointer}
+.post-img{aspect-ratio:4/3}
+.post-img.ld{aspect-ratio:auto}
+.post-img.broken{display:none}
+.more-btn{display:block;flex:none;width:calc(100% - 28px);height:40px;margin:12px 14px;border-radius:8px;background:var(--fill);color:var(--ink-2);font-size:13.5px;font-weight:700}
+.more-btn:active{background:#e6e9ef}
+.msgs .more-btn{align-self:center;width:auto;height:32px;margin:4px 0 8px;padding:0 14px;border-radius:16px;font-size:12.5px}
+.pill-new{position:absolute;left:50%;top:calc(58px + var(--safe-t));z-index:6;max-width:calc(100% - 28px);height:32px;padding:0 14px;border-radius:16px;background:var(--blue);color:#fff;font-size:12.5px;font-weight:700;white-space:nowrap;box-shadow:0 6px 18px -6px rgba(22,50,120,.55);transform:translateX(-50%)}
+.pill-new:active{background:var(--blue-d)}
+.btn-follow{flex:1;max-width:166px;height:36px;border-radius:6px;background:var(--blue);color:#fff;font-size:14px;font-weight:700}
+.btn-follow:active{background:var(--blue-d)}
+.btn-follow.on{background:var(--fill);color:var(--ink)}
+.btn-follow.on:active{background:#e6e9ef}
+.note{margin-top:6px;color:var(--muted);font-size:13.5px;line-height:1.4}
+
+/* ---------- Version en ligne : connexion / inscription ---------- */
+#auth,#oops{position:absolute;inset:0;z-index:55;display:flex;flex-direction:column;background:#fff}
+.auth-scroll{flex:1;min-height:0;display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.auth-scroll::-webkit-scrollbar{display:none}
+.auth-box{width:100%;max-width:360px;margin:auto;padding:calc(28px + var(--safe-t)) 22px calc(28px + var(--safe-b))}
+.auth-logo{height:30px;margin:0 auto;color:var(--blue)}
+.auth-tag{margin-top:10px;text-align:center;color:var(--muted);font-size:14px}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;margin-top:22px;border-bottom:1px solid var(--line)}
+.auth-tabs button{position:relative;height:42px;color:var(--faint);font-size:14px;font-weight:700}
+.auth-tabs button[aria-selected="true"]{color:var(--blue)}
+.auth-tabs button[aria-selected="true"]::after{content:"";position:absolute;left:18%;right:18%;bottom:-1px;height:2px;background:var(--blue)}
+#auth-form .btn-primary{margin-top:16px}
+.auth-foot{margin-top:14px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.4}
+.pw-eye{flex:none;height:36px;padding:0 0 0 8px;color:var(--blue);font-size:12.5px;font-weight:700}
+.auth-box.center{text-align:center}
+.auth-box.center h2{margin-top:22px;font-size:18px;font-weight:800}
+.auth-box.center .note{margin:8px 0 0}
+.auth-box.center .btn-primary{margin-top:18px}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="views">
+
+    <section class="view" id="v-home" aria-label="Accueil">
+      <header class="home-bar bar">
+        <button class="logo-btn" data-act="top" aria-label="KODA, revenir en haut">
+        <svg class="logo" viewBox="0 0 238 60" aria-hidden="true">
+          <defs>
+            <clipPath id="clip-k"><rect x="0" y="0" width="50" height="60"/></clipPath>
+            <clipPath id="clip-a"><rect x="180" y="0" width="58" height="60"/></clipPath>
+          </defs>
+          <g clip-path="url(#clip-k)" fill="currentColor" stroke="currentColor">
+            <rect x="0" y="0" width="13" height="60" stroke="none"/>
+            <path d="M4 48 44.5-6" fill="none" stroke-width="13"/>
+            <path d="M18 31.5 47 72" fill="none" stroke-width="13"/>
+          </g>
+          <circle cx="84" cy="30" r="23.5" fill="none" stroke="currentColor" stroke-width="13"/>
+          <path fill="currentColor" fill-rule="evenodd" d="M122 0H144A30 30 0 0 1 144 60H122ZM135 13H144A17 17 0 0 1 144 47H135Z"/>
+          <g clip-path="url(#clip-a)" fill="none" stroke="currentColor" stroke-width="13">
+            <path d="M210-4 188 64M210-4 232 64"/>
+          </g>
+          <rect x="198" y="37" width="24" height="11" fill="currentColor"/>
+        </svg>
+        </button>
+        <div class="head-actions">
+          <button class="icon-btn" data-act="search" aria-label="Rechercher"><span data-ico="search" data-size="22"></span></button>
+          <button class="icon-btn" data-act="notifs" aria-label="Notifications"><span data-ico="bell" data-size="22"></span><i class="badge-dot" id="bell-dot" hidden></i></button>
+        </div>
+      </header>
+      <div class="scroll" id="home-scroll">
+        <div class="home-compose">
+          <span id="home-av"></span>
+          <div class="pill">
+            <button class="pill-text" data-act="compose">Quoi de neuf ?</button>
+            <button class="pill-cam" data-act="compose-photo" aria-label="Ajouter une photo"><span data-ico="camera" data-size="22"></span></button>
+          </div>
+        </div>
+        <div class="feed" id="feed"></div>
+        <div id="feed-more"></div>
+      </div>
+      <button class="pill-new" id="new-pill" type="button" data-act="pending" hidden></button>
+    </section>
+
+    <section class="view" id="v-chats" aria-label="Discussion">
+      <div class="chats-top bar">
+        <header class="screen-head">
+          <h1>Discussion</h1>
+          <button class="icon-btn" data-act="new-chat" aria-label="Nouvelle discussion"><span data-ico="compose" data-size="22"></span></button>
+        </header>
+        <div class="searchbar"><span data-ico="search" data-size="18"></span><input id="chat-search" type="search" placeholder="Rechercher..." autocomplete="off" enterkeyhint="search" aria-label="Rechercher une discussion"></div>
+      </div>
+      <div class="scroll" id="chats-scroll"><div id="conv-list"></div></div>
+    </section>
+
+    <section class="view" id="v-profile" aria-label="Profil">
+      <header class="p-bar bar">
+        <h1 id="p-title">Profil</h1>
+        <button class="icon-btn" data-act="settings" aria-label="Réglages"><span data-ico="gear" data-size="22"></span></button>
+      </header>
+      <div class="scroll" id="p-scroll"></div>
+    </section>
+  </div>
+
+  <nav id="tabbar" role="tablist" aria-label="Navigation principale"></nav>
+
+  <section id="chat" aria-hidden="true" aria-label="Conversation">
+    <header class="chat-head" id="chat-head"></header>
+    <div class="msgs" id="msgs"></div>
+    <form class="send-bar" id="send-form">
+      <textarea id="msg-input" rows="1" placeholder="Écrire un message…" maxlength="2000" aria-label="Message"></textarea>
+      <button class="send-btn" id="send-btn" type="submit" disabled aria-label="Envoyer"><span data-ico="send" data-size="18"></span></button>
+    </form>
+  </section>
+
+  <section id="search" class="fs" aria-hidden="true" aria-label="Recherche">
+    <header class="s-head">
+      <button class="icon-btn" data-act="back" aria-label="Retour"><span data-ico="back" data-size="22"></span></button>
+      <div class="searchbar"><span data-ico="search" data-size="18"></span><input id="s-input" type="search" placeholder="Rechercher sur KODA" autocomplete="off" enterkeyhint="search" aria-label="Rechercher sur KODA"></div>
+    </header>
+    <div class="s-body" id="s-results"></div>
+  </section>
+
+  <section id="posts" class="fs" aria-hidden="true" aria-label="Publications">
+    <header class="s-head">
+      <button class="icon-btn" data-act="back" aria-label="Retour"><span data-ico="back" data-size="22"></span></button>
+      <h2 id="posts-title">Publications</h2>
+    </header>
+    <div class="s-body" id="posts-list"></div>
+  </section>
+
+  <div id="sheet-root"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <input type="file" id="avatar-file" accept="image/*" hidden>
+</div>
+<script>
+(() => {
+"use strict";
+const BUILD_ONLINE = true;
+/* ===== KODA · cœur : config, utilitaires, icônes, avatars ===== */
+const CONFIG = {
+  STORAGE_KEY: 'koda.v1',
+  DEMO_AUTOREPLY: true, // réponses simulées dans les discussions (mode local uniquement)
+};
+
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const norm = s => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const pad2 = n => String(n).padStart(2, '0');
+const lastOf = a => a[a.length - 1];
+const NB = ' ';
+
+/* ---------- dates (français) ---------- */
+const DAYS = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const MONTHS_FULL = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const dayStart = ts => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const daysAgo = ts => Math.round((dayStart(Date.now()) - dayStart(ts)) / 864e5);
+const hhmm = ts => { const d = new Date(ts); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
+const sameYear = ts => new Date(ts).getFullYear() === new Date().getFullYear();
+
+function timeAgo(ts) {
+  const m = Math.floor((Date.now() - ts) / 6e4);
+  if (m < 1) return 'à l’instant';
+  if (m < 60) return 'il y a ' + m + NB + 'min';
+  const h = Math.floor(m / 60);
+  if (h < 24) return 'il y a ' + h + NB + 'h';
+  const j = Math.floor(h / 24);
+  if (j < 7) return 'il y a ' + j + NB + 'j';
+  const d = new Date(ts);
+  return d.getDate() + ' ' + MONTHS[d.getMonth()] + (sameYear(ts) ? '' : ' ' + d.getFullYear());
+}
+function convTime(ts) {
+  const n = daysAgo(ts);
+  if (n <= 0) return hhmm(ts);
+  if (n === 1) return 'Hier';
+  if (n < 7) return DAYS[new Date(ts).getDay()];
+  const d = new Date(ts);
+  return d.getDate() + '/' + pad2(d.getMonth() + 1);
+}
+function dayLabel(ts) {
+  const n = daysAgo(ts);
+  if (n <= 0) return 'Aujourd’hui';
+  if (n === 1) return 'Hier';
+  const d = new Date(ts);
+  return d.getDate() + ' ' + MONTHS_FULL[d.getMonth()] + (sameYear(ts) ? '' : ' ' + d.getFullYear());
+}
+function compact(n) {
+  n = Number(n) || 0;
+  const f = (v, u) => v.toFixed(1).replace(/\.0$/, '').replace('.', ',') + NB + u;
+  if (n >= 1e6) return f(n / 1e6, 'M');
+  if (n >= 1e3) return f(n / 1e3, 'K');
+  return String(n);
+}
+
+/* ---------- icônes (24×24) ---------- */
+const P = {
+  search: '<circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3.4"/>',
+  home: '<path d="M12 2.6 2.8 9.9c-.5.4-.8 1-.8 1.6V20a2 2 0 0 0 2 2h4.5v-6.5a1.5 1.5 0 0 1 1.5-1.5h4a1.5 1.5 0 0 1 1.5 1.5V22H20a2 2 0 0 0 2-2v-8.5c0-.6-.3-1.2-.8-1.6z"/>',
+  chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><g fill="currentColor" stroke="none"><circle cx="8" cy="12" r="1.15"/><circle cx="12" cy="12" r="1.15"/><circle cx="16" cy="12" r="1.15"/></g>',
+  user: '<circle cx="12" cy="7.5" r="4.2"/><path d="M4.5 21v-1.5a5 5 0 0 1 5-5h5a5 5 0 0 1 5 5V21"/>',
+  thumb: '<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',
+  comment: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  share: '<path d="M14 9V5l8 7-8 7v-4c-5 0-8.5 1.6-11 5 1-5 4-9 11-10z"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  compose: '<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/>',
+  gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+  image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+  back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
+  flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+  userplus: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6"/><path d="M22 11h-6"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  chevdown: '<path d="m6 9 6 6 6-6"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.2"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.2"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.2"/>',
+  heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+};
+const F = {
+  home: P.home,
+  chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><g fill="#fff"><circle cx="8" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="16" cy="12" r="1.25"/></g>',
+  user: '<circle cx="12" cy="7.5" r="4.8"/><path d="M3.5 21v-1.2A5.8 5.8 0 0 1 9.3 14h5.4a5.8 5.8 0 0 1 5.8 5.8V21z"/>',
+  thumb: '<path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/>',
+  dots: '<circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/>',
+  heart: P.heart,
+};
+const ic = (n, s, c) => '<svg class="ic ' + (c || '') + '" width="' + (s || 24) + '" height="' + (s || 24) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[n] || '') + '</svg>';
+const icf = (n, s, c) => '<svg class="ic ' + (c || '') + '" width="' + (s || 24) + '" height="' + (s || 24) + '" viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true">' + (F[n] || '') + '</svg>';
+function hydrateIcons(root) {
+  $$('[data-ico]', root).forEach(el => {
+    el.innerHTML = ic(el.dataset.ico, +el.dataset.size || 24);
+    el.classList.add('i');
+    el.removeAttribute('data-ico');
+  });
+}
+
+/* ---------- avatars (initiales sur dégradé, ou photo) ---------- */
+const PALETTE = [['#1667f2', '#5aa4ff'], ['#7c3aed', '#c08bff'], ['#f97316', '#ffb347'], ['#0d9f6e', '#4be3a8'], ['#e11d48', '#ff7a95'], ['#0891b2', '#5fe0f2'], ['#475569', '#9aa9c2']];
+const initials = n => {
+  const w = String(n || '?').trim().split(/\s+/);
+  return (w.length > 1 ? w[0][0] + w[1][0] : w[0].slice(0, 2)).toUpperCase();
+};
+function avatar(u, size, cls) {
+  u = u || { name: '?', color: 6 };
+  size = size || 44;
+  if (u.avatar) return '<span class="av ' + (cls || '') + '" style="--s:' + size + 'px"><img src="' + esc(u.avatar) + '" alt=""></span>';
+  const c = PALETTE[(u.color || 0) % PALETTE.length];
+  return '<span class="av ' + (cls || '') + '" style="--s:' + size + 'px;background:linear-gradient(135deg,' + c[0] + ',' + c[1] + ')">' + esc(initials(u.name)) + '</span>';
+}
+
+/* ===== KODA · données : adaptateur LOCAL (localStorage) =====
+   Toute l'interface passe par `api`. Un adaptateur branché sur une base distante
+   pourra le remplacer sans toucher à l'interface : mêmes méthodes (Promises),
+   mêmes formes de données, mêmes événements (api.on). */
+
+const SKY_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 330" preserveAspectRatio="xMidYMid slice">' +
+  '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c78d6"/><stop offset=".6" stop-color="#78b8f3"/><stop offset="1" stop-color="#cfe9fb"/></linearGradient>' +
+  '<filter id="b" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="4"/></filter></defs>' +
+  '<rect width="800" height="330" fill="url(#g)"/>' +
+  '<g fill="#fff" filter="url(#b)" opacity=".97">' +
+  '<ellipse cx="130" cy="210" rx="115" ry="40"/><ellipse cx="85" cy="185" rx="65" ry="36"/><ellipse cx="195" cy="178" rx="78" ry="40"/><ellipse cx="270" cy="212" rx="72" ry="28"/>' +
+  '<ellipse cx="430" cy="62" rx="92" ry="22"/><ellipse cx="480" cy="52" rx="58" ry="20"/></g>' +
+  '<path d="M572 330C578 292 584 255 580 214L612 214C606 252 612 294 620 330Z" fill="#4a3a2b"/>' +
+  '<g fill="#1d5a2b"><circle cx="560" cy="150" r="72"/><circle cx="645" cy="172" r="62"/><circle cx="602" cy="98" r="58"/><circle cx="520" cy="192" r="50"/><circle cx="692" cy="218" r="46"/></g>' +
+  '<g fill="#2f7d38"><circle cx="570" cy="140" r="53"/><circle cx="642" cy="166" r="44"/><circle cx="602" cy="94" r="42"/><circle cx="534" cy="186" r="35"/></g>' +
+  '<g fill="#4c9b47" opacity=".85"><circle cx="586" cy="124" r="27"/><circle cx="632" cy="150" r="22"/><circle cx="558" cy="170" r="18"/></g>' +
+  '<path d="M0 330V306C150 292 300 314 450 301S700 296 800 309V330Z" fill="#2b6d35"/></svg>';
+const ASSETS = { '@sky': 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(SKY_SVG) };
+
+/* ---------- données de démonstration ---------- */
+function seed() {
+  const now = Date.now(), M = 6e4, H = 36e5, DAY = 864e5;
+  const at = (back, h, m) => { const d = new Date(); d.setDate(d.getDate() - back); d.setHours(h, m, 0, 0); return d.getTime(); };
+  const msg = (from, text, t) => ({ id: uid(), from: from, text: text, at: t });
+  const cm = (authorId, text, t) => ({ id: uid(), authorId: authorId, text: text, at: t });
+  const user = (id, name, handle, color, f, g, joined) => ({ id: id, name: name, handle: handle, bio: '', city: '', avatar: null, color: color, followers: f, following: g, joinedAt: joined });
+
+  const users = [
+    user('me', 'NS Muslim', 'NSMuslim', 0, 1500, 87, now),
+    user('u_awa', 'Awa', 'awa', 1, 320, 210, now - 90 * DAY),
+    user('u_fatima', 'Fatima', 'fatima', 4, 540, 180, now - 120 * DAY),
+    user('u_moussa', 'Moussa', 'moussa', 3, 275, 301, now - 75 * DAY),
+    user('u_lucas', 'Lucas', 'lucas', 2, 98, 150, now - 20 * DAY),
+    user('u_salma', 'Salma', 'salma', 5, 412, 96, now - 200 * DAY),
+    user('u_ibrahim', 'Ibrahim', 'ibrahim', 6, 160, 233, now - 60 * DAY),
+  ];
+
+  const posts = [
+    { id: 'p_seed1', authorId: 'me', text: 'Bonjour la team 👋', image: '@sky', visibility: 'public', createdAt: now - 2 * H, likeBase: 24, likedByMe: false, comments: [
+      cm('u_awa', 'Bienvenue sur KODA 🎉', now - 110 * M),
+      cm('u_fatima', 'Belle photo ! 😍', now - 95 * M),
+      cm('u_moussa', 'Ça donne envie de sortir 🌳', now - 80 * M),
+      cm('u_lucas', 'Magnifique, ce ciel 🔥', now - 45 * M),
+      cm('u_awa', 'On se retrouve là-bas ? 😄', now - 20 * M),
+    ] },
+    { id: 'p_seed2', authorId: 'u_lucas', text: 'Super content d’être ici sur KODA ! 🚀', image: null, visibility: 'public', createdAt: now - 4 * H, likeBase: 12, likedByMe: false, comments: [
+      cm('u_salma', 'Bienvenue Lucas !', now - 3 * H),
+      cm('u_ibrahim', 'Content de te voir ici 👏', now - 2.5 * H),
+    ] },
+    { id: 'p_seed3', authorId: 'u_fatima', text: 'Quelqu’un a une bonne recommandation d’animé pour ce week-end ? 🍿', image: null, visibility: 'public', createdAt: now - 20 * H, likeBase: 9, likedByMe: false, comments: [
+      cm('u_awa', 'Regarde le dernier qui vient de sortir, il est top !', now - 19 * H),
+      cm('u_moussa', 'Je te conseille un classique, tu ne seras pas déçue', now - 18 * H),
+      cm('u_ibrahim', 'Je me joins à toi pour le visionnage 😂', now - 17 * H),
+    ] },
+    { id: 'p_seed4', authorId: 'u_moussa', text: 'Nouvelle journée, nouveaux objectifs 💪', image: null, visibility: 'public', createdAt: now - 2 * DAY - 3 * H, likeBase: 17, likedByMe: false, comments: [
+      cm('u_salma', 'Bon courage !', now - 2 * DAY),
+    ] },
+  ];
+
+  const convs = [
+    { id: 'c_awa', kind: 'dm', title: null, color: 0, members: ['me', 'u_awa'], unread: 1, updatedAt: now - 12 * M, messages: [
+      msg('u_awa', 'Coucou, ça va ?', at(1, 18, 40)),
+      msg('me', 'Ça va bien et toi ?', at(1, 18, 47)),
+      msg('u_awa', 'Salut ! 👋', now - 12 * M),
+    ] },
+    { id: 'c_fatima', kind: 'dm', title: null, color: 0, members: ['me', 'u_fatima'], unread: 0, updatedAt: now - 2 * H, messages: [
+      msg('u_fatima', 'Tu as vu la nouvelle app ?', now - 2.6 * H),
+      msg('me', 'Oui, elle est top 🔥', now - 2.4 * H),
+      msg('u_fatima', 'Ça marche 👍', now - 2 * H),
+    ] },
+    { id: 'c_moussa', kind: 'dm', title: null, color: 0, members: ['me', 'u_moussa'], unread: 0, updatedAt: at(1, 17, 30), messages: [
+      msg('me', 'On se voit demain ?', at(1, 17, 20)),
+      msg('u_moussa', 'À bientôt !', at(1, 17, 30)),
+    ] },
+    { id: 'c_anime', kind: 'group', title: 'Anime Fans', color: 1, members: ['me', 'u_awa', 'u_moussa', 'u_fatima', 'u_lucas'], unread: 0, updatedAt: at(3, 20, 31), messages: [
+      msg('u_awa', 'Quel épisode ce soir ?', at(3, 20, 10)),
+      msg('u_moussa', 'Le 12, ça va être énorme !', at(3, 20, 14)),
+      msg('u_fatima', 'Je vous envoie le lien', at(3, 20, 25)),
+      msg('me', 'Merci !', at(3, 20, 31)),
+    ] },
+  ];
+
+  const notifs = [
+    { id: 'n1', type: 'like', userId: 'u_awa', postId: 'p_seed1', at: now - 12 * M, read: false },
+    { id: 'n2', type: 'comment', userId: 'u_moussa', postId: 'p_seed1', at: now - 80 * M, read: false },
+    { id: 'n3', type: 'follow', userId: 'u_fatima', postId: null, at: at(1, 12, 0), read: true },
+  ];
+
+  return { v: 1, users: users, posts: posts, convs: convs, notifs: notifs };
+}
+
+/* ---------- adaptateur ---------- */
+const REPLIES = ['Ok, super ! 👍', 'Haha 😂', 'Avec plaisir !', 'Bonne idée 🔥', 'D’accord, à tout à l’heure', 'Merci pour ton message 🙏', 'Je regarde ça et je te dis', 'Trop bien !', 'Ça marche 👌'];
+
+const LocalAdapter = (() => {
+  const KEY = CONFIG.STORAGE_KEY;
+  const subs = new Set();
+  const busy = new Set();
+  let D = null, lastErr = null;
+
+  const emit = e => subs.forEach(f => { try { f(e); } catch (err) { console.error(err); } });
+  const res = x => ASSETS[x] || x;
+  const isQuota = () => !!(lastErr && /quota/i.test(lastErr.name || ''));
+
+  function read() { try { const raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(D)); lastErr = null; return true; } catch (e) { lastErr = e; return false; } }
+
+  const meRec = () => D.users.find(u => u.id === 'me');
+  const getConv = id => D.convs.find(c => c.id === id);
+  const getPost = id => D.posts.find(p => p.id === id);
+
+  const uView = u => ({ id: u.id, name: u.name, handle: u.handle, avatar: u.avatar || null, color: u.color || 0, bio: u.bio || '', city: u.city || '', followers: u.followers || 0, following: u.following || 0, joinedAt: u.joinedAt, followedByMe: !!u.followedByMe });
+  const visible = p => p.authorId === 'me' || p.visibility !== 'private';
+  const byDate = (a, b) => b.createdAt - a.createdAt;
+  const pView = p => ({ id: p.id, authorId: p.authorId, text: p.text, image: res(p.image) || null, visibility: p.visibility, createdAt: p.createdAt, likeCount: p.likeBase + (p.likedByMe ? 1 : 0), likedByMe: !!p.likedByMe, commentCount: p.comments.length });
+  const mView = m => ({ id: m.id, from: m.from, text: m.text, at: m.at });
+  const lastMsg = c => { const m = lastOf(c.messages); return m ? { text: m.text, at: m.at, from: m.from } : null; };
+  const cView = c => ({ id: c.id, kind: c.kind, title: c.title || null, color: c.color || 0, members: c.members.slice(), unread: c.unread || 0, updatedAt: c.updatedAt, lastMessage: lastMsg(c) });
+
+  function autoReply(c) {
+    if (busy.has(c.id)) return;
+    busy.add(c.id);
+    const who = pick(c.members.filter(m => m !== 'me'));
+    setTimeout(() => emit({ t: 'typing', convId: c.id, userId: who, on: true }), 500);
+    setTimeout(() => {
+      if (D.convs.indexOf(c) < 0) { busy.delete(c.id); return; }
+      const m = { id: uid(), from: who, text: pick(REPLIES), at: Date.now() };
+      c.messages.push(m);
+      c.updatedAt = m.at;
+      c.unread = (c.unread || 0) + 1;
+      busy.delete(c.id);
+      persist();
+      emit({ t: 'typing', convId: c.id, userId: who, on: false });
+      emit({ t: 'message', convId: c.id, message: mView(m), conv: cView(c) });
+    }, 1900 + Math.random() * 1500);
+  }
+
+  return {
+    on(fn) { subs.add(fn); },
+    authed: true,   // pas de compte en mode local
+    live: false,
+    start() {},
+    stop() {},
+    setActiveConv() {},
+
+    async init() {
+      D = read();
+      if (!D || D.v !== 1 || !Array.isArray(D.users)) D = seed();
+      persist();
+      return { authed: true };
+    },
+
+    async load() {
+      return {
+        me: uView(meRec()),
+        users: D.users.map(uView),
+        posts: D.posts.filter(visible).sort(byDate).map(pView),
+        more: false,
+        convs: D.convs.map(cView),
+        notifs: D.notifs.slice().sort((a, b) => b.at - a.at).map(n => Object.assign({}, n)),
+      };
+    },
+    async refreshMe() { return uView(meRec()); },
+
+    /* --- fil, profils et personnes (mêmes méthodes que l'adaptateur en ligne) --- */
+    async morePosts() { return { posts: [], more: false }; },
+    async newerPosts() { return { posts: [], more: false }; },
+    async userPosts(userId) {
+      return { posts: D.posts.filter(p => p.authorId === userId && visible(p)).sort(byDate).map(pView), more: false };
+    },
+    async likedPosts() {
+      return { posts: D.posts.filter(p => p.likedByMe && visible(p)).sort(byDate).map(pView), more: false };
+    },
+    async post(id) { const p = getPost(id); return p ? pView(p) : null; },
+    async people(q) {
+      const n = norm(String(q || '').trim().replace(/^@/, ''));
+      return D.users.filter(u => u.id !== 'me' && (!n || norm(u.name).indexOf(n) > -1 || norm(u.handle).indexOf(n) > -1)).map(uView);
+    },
+    async person(userId) {
+      const u = D.users.find(x => x.id === userId);
+      if (!u) throw new Error('Profil introuvable.');
+      return { user: uView(u), posts: D.posts.filter(p => p.authorId === userId && visible(p)).sort(byDate).map(pView), more: false };
+    },
+    async follow(userId, on) {
+      const u = D.users.find(x => x.id === userId), me = meRec();
+      if (!u || u === me) throw new Error('Profil introuvable.');
+      on = !!on;
+      if (!!u.followedByMe !== on) {
+        u.followedByMe = on;
+        u.followers = Math.max(0, (u.followers || 0) + (on ? 1 : -1));
+        me.following = Math.max(0, (me.following || 0) + (on ? 1 : -1));
+        persist();
+      }
+      return { user: uView(u), me: uView(me) };
+    },
+
+    async reset() {
+      try { localStorage.removeItem(KEY); } catch (e) { /* ignoré */ }
+      D = seed();
+      persist();
+    },
+
+    /* --- profil --- */
+    async updateMe(patch) {
+      const u = meRec(), clean = {};
+      if ('name' in patch) {
+        const n = String(patch.name).trim().replace(/\s+/g, ' ');
+        if (n.length < 2) throw new Error('Le nom doit contenir au moins 2 caractères.');
+        clean.name = n.slice(0, 40);
+      }
+      if ('handle' in patch) {
+        const h = String(patch.handle).trim().replace(/^@/, '');
+        if (!/^[A-Za-z0-9_.]{3,24}$/.test(h)) throw new Error('Nom d’utilisateur : 3 à 24 caractères (lettres, chiffres, _ ou .).');
+        if (D.users.some(x => x.id !== 'me' && x.handle.toLowerCase() === h.toLowerCase())) throw new Error('Ce nom d’utilisateur est déjà pris.');
+        clean.handle = h;
+      }
+      if ('bio' in patch) clean.bio = String(patch.bio).trim().slice(0, 150);
+      if ('city' in patch) clean.city = String(patch.city).trim().slice(0, 40);
+      if ('avatar' in patch) clean.avatar = patch.avatar || null;
+      const backup = Object.assign({}, u);
+      Object.assign(u, clean);
+      if (!persist() && isQuota()) { Object.assign(u, backup); throw new Error('Stockage plein : photo trop lourde.'); }
+      return uView(u);
+    },
+
+    /* --- publications --- */
+    async createPost(d) {
+      const text = String(d.text || '').trim().slice(0, 1000);
+      if (!text && !d.image) throw new Error('Écrivez quelque chose ou ajoutez une photo.');
+      const p = { id: uid(), authorId: 'me', text: text, image: d.image || null, visibility: ['public', 'followers', 'private'].indexOf(d.visibility) > -1 ? d.visibility : 'public', createdAt: Date.now(), likeBase: 0, likedByMe: false, comments: [] };
+      D.posts.unshift(p);
+      if (!persist() && isQuota()) { D.posts.shift(); throw new Error('Stockage plein : photo trop lourde.'); }
+      return pView(p);
+    },
+    async deletePost(id) {
+      const i = D.posts.findIndex(p => p.id === id && p.authorId === 'me');
+      if (i < 0) throw new Error('Publication introuvable.');
+      D.posts.splice(i, 1);
+      D.notifs = D.notifs.filter(n => n.postId !== id);
+      persist();
+      return true;
+    },
+    async toggleLike(id) {
+      const p = getPost(id);
+      if (!p) throw new Error('Publication introuvable.');
+      p.likedByMe = !p.likedByMe;
+      persist();
+      return { likedByMe: p.likedByMe, likeCount: p.likeBase + (p.likedByMe ? 1 : 0) };
+    },
+    async comments(postId) {
+      const p = getPost(postId);
+      if (!p) return [];
+      return p.comments.slice().sort((a, b) => a.at - b.at).map(c => ({ id: c.id, postId: postId, authorId: c.authorId, text: c.text, createdAt: c.at }));
+    },
+    async addComment(postId, text) {
+      const p = getPost(postId);
+      if (!p) throw new Error('Publication introuvable.');
+      text = String(text || '').trim().slice(0, 500);
+      if (!text) throw new Error('Commentaire vide.');
+      const c = { id: uid(), authorId: 'me', text: text, at: Date.now() };
+      p.comments.push(c);
+      persist();
+      return { id: c.id, postId: postId, authorId: 'me', text: c.text, createdAt: c.at };
+    },
+
+    /* --- messagerie --- */
+    async messages(convId) {
+      const c = getConv(convId);
+      return { messages: c ? c.messages.map(mView) : [], more: false };
+    },
+    async olderMessages() { return { messages: [], more: false }; },
+    async markRead(convId) {
+      const c = getConv(convId);
+      if (c && c.unread) { c.unread = 0; persist(); }
+    },
+    async getOrCreateDM(userId) {
+      let c = D.convs.find(x => x.kind === 'dm' && x.members.indexOf(userId) > -1);
+      if (!c) {
+        c = { id: uid(), kind: 'dm', title: null, color: 0, members: ['me', userId], unread: 0, updatedAt: Date.now(), messages: [] };
+        D.convs.push(c);
+        persist();
+      }
+      return cView(c);
+    },
+    async sendMessage(convId, text) {
+      const c = getConv(convId);
+      if (!c) throw new Error('Discussion introuvable.');
+      text = String(text || '').trim().slice(0, 2000);
+      if (!text) throw new Error('Message vide.');
+      const m = { id: uid(), from: 'me', text: text, at: Date.now() };
+      c.messages.push(m);
+      c.updatedAt = m.at;
+      persist();
+      if (CONFIG.DEMO_AUTOREPLY) autoReply(c);
+      return mView(m);
+    },
+
+    /* --- notifications --- */
+    async markNotifsRead() {
+      D.notifs.forEach(n => { n.read = true; });
+      persist();
+    },
+  };
+})();
+
+/* ===== KODA · données : adaptateur EN LIGNE (Supabase) =====
+   Mêmes méthodes, mêmes formes de données et mêmes événements que LocalAdapter.
+   Tout passe par les fonctions `public.koda_*` (le schéma `koda` n'est jamais exposé) ;
+   les photos vont dans le stockage `koda-media` avec un ticket à usage limité.
+   Les clés ci-dessous sont des clés PUBLIQUES (anon) : elles sont faites pour se trouver dans une page web. */
+
+const REMOTE = {
+  URL: 'https://auzbestspfwjtityfucm.supabase.co',
+  KEYS: [
+    'sb_publishable_e76S6aXK2Jx_nULSX9Ssxg_7qyB9TxM',
+    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF1emJlc3RzcGZ3anRpdHlmdWNtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODYzNTgxMzMsImV4cCI6MjEwMTkzNDEzM30.N-SWgUqWxwxlCFbATUadbWhNiwkVrpzjaC44hkCVA54',
+  ],
+  BUCKET: 'koda-media',
+  SESSION_KEY: 'koda.session.v1',
+  PAGE: 20,
+  MAX_BYTES: 400 * 1024,
+};
+
+const ERR = {
+  KODA_AUTH: 'Session expirée. Reconnecte-toi.',
+  KODA_BAD_LOGIN: 'Nom d’utilisateur ou mot de passe incorrect.',
+  KODA_LOCKED: 'Trop d’essais. Réessaie dans quelques minutes.',
+  KODA_RATE: 'Doucement : trop d’actions d’un coup. Réessaie dans un instant.',
+  KODA_HANDLE_INVALID: 'Nom d’utilisateur : 3 à 24 caractères (lettres, chiffres, _ ou .).',
+  KODA_HANDLE_TAKEN: 'Ce nom d’utilisateur est déjà pris.',
+  KODA_PASSWORD_INVALID: 'Mot de passe : 6 caractères minimum.',
+  KODA_NAME_INVALID: 'Le nom doit contenir entre 2 et 40 caractères.',
+  KODA_TEXT_INVALID: 'Texte invalide ou trop long.',
+  KODA_EMPTY: 'Écris quelque chose ou ajoute une photo.',
+  KODA_IMAGE_INVALID: 'Photo refusée. Essaie une autre image.',
+  KODA_IMAGE_MISSING: 'L’envoi de la photo a échoué. Réessaie.',
+  KODA_NOT_FOUND: 'Introuvable : cet élément n’existe plus.',
+  KODA_BAD_REQUEST: 'Demande invalide.',
+  IMAGE_TOO_BIG: 'Photo trop lourde. Choisis une autre image.',
+  UPLOAD: 'L’envoi de la photo a échoué. Réessaie.',
+  NETWORK: 'Pas de connexion. Vérifie ton réseau et réessaie.',
+  TIMEOUT: 'La connexion est trop lente. Réessaie.',
+  SERVER: 'Le service est momentanément indisponible. Réessaie plus tard.',
+  DEFAULT: 'Une erreur est survenue. Réessaie.',
+};
+
+class KodaError extends Error {
+  constructor(code, message) {
+    super(message || ERR[code] || ERR.DEFAULT);
+    this.name = 'KodaError';
+    this.code = code;
+  }
+}
+
+const RemoteAdapter = (() => {
+  const subs = new Set();
+  const emit = e => subs.forEach(f => { try { f(e); } catch (err) { console.error(err); } });
+
+  /* ---------- état ---------- */
+  const users = {};          // profils connus, par id d'interface ('me' = moi)
+  const cursor = {};         // discussion -> plus grand id de message récupéré
+  const known = {};          // discussion -> ids de messages déjà remis à l'interface
+  const convCache = {};      // discussion -> dernière version connue
+  let token = null, meId = null, inbox = null, authed = false, keyIdx = 0;
+  let pulseP = null, started = false, seeing = true, hiddenAt = 0, active = null;
+  let lastUpload = null;     // { src, path } : évite de renvoyer deux fois la même photo
+  let busyInbox = false, againInbox = false;
+  const T = { pulse: 0, chat: 0, close: 0, retry: 0, join: 0, hb: 0 };
+  let ws = null, wsState = 'off', wsFails = 0, wsRef = 1;
+
+  const sget = () => { try { return localStorage.getItem(REMOTE.SESSION_KEY); } catch (e) { return null; } };
+  const sset = v => { try { if (v) localStorage.setItem(REMOTE.SESSION_KEY, v); else localStorage.removeItem(REMOTE.SESSION_KEY); } catch (e) { /* ignoré */ } };
+  const cleanHandle = h => String(h == null ? '' : h).trim().replace(/^@/, '');
+
+  /* ---------- réseau ---------- */
+  async function http(path, init, ms) {
+    for (;;) {
+      const key = REMOTE.KEYS[keyIdx], ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms || 25000);
+      try {
+        const res = await fetch(REMOTE.URL + path, Object.assign({}, init, {
+          headers: Object.assign({ apikey: key, Authorization: 'Bearer ' + key }, init.headers),
+          signal: ctl.signal,
+        }));
+        const text = await res.text();
+        if ((res.status === 401 || res.status === 403) && keyIdx < REMOTE.KEYS.length - 1) { keyIdx++; continue; } // clé refusée : on essaie la suivante
+        return { status: res.status, ok: res.ok, text: text };
+      } catch (e) {
+        throw new KodaError(e && e.name === 'AbortError' ? 'TIMEOUT' : 'NETWORK');
+      } finally { clearTimeout(tm); }
+    }
+  }
+
+  async function rpc(fn, args, o) {
+    const body = Object.assign({}, args);
+    if (!(o && o.anon)) body.p_token = token;
+    const r = await http('/rest/v1/rpc/' + fn, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    let j = null;
+    try { j = r.text ? JSON.parse(r.text) : null; } catch (e) { /* corps non JSON */ }
+    if (r.ok) return j;
+    const m = j && typeof j.message === 'string' ? /^KODA_[A-Z_]+/.exec(j.message) : null;
+    if (m) {
+      if (m[0] === 'KODA_AUTH') authLost();
+      throw new KodaError(m[0]);
+    }
+    console.warn('[KODA] ' + fn + ' → HTTP ' + r.status, r.text.slice(0, 300));
+    throw new KodaError(r.status >= 500 || r.status === 404 ? 'SERVER' : 'DEFAULT');
+  }
+
+  function authLost() {
+    if (!authed) return;
+    sset(null);
+    stopAll();
+    resetState();
+    emit({ t: 'auth-lost' });
+  }
+
+  /* ---------- conversion serveur -> interface ---------- */
+  const idOut = id => (id === meId ? 'me' : id);
+  const idIn = id => (id === 'me' ? meId : id);
+  const PATH_RE = /^[0-9a-f]{32}\/[0-9a-z]{6,24}\.(?:webp|jpg|png)$/;
+  const mediaUrl = p => (typeof p === 'string' && PATH_RE.test(p) ? REMOTE.URL + '/storage/v1/object/public/' + REMOTE.BUCKET + '/' + p : null);
+
+  function mapUser(u) {
+    const o = { id: idOut(u.id), name: u.name, handle: u.handle, avatar: mediaUrl(u.avatar), color: u.color | 0, bio: u.bio || '', city: u.city || '', followers: u.followers | 0, following: u.following | 0, joinedAt: u.joinedAt };
+    if ('followedByMe' in u) o.followedByMe = !!u.followedByMe;
+    if ('likesReceived' in u) o.likesReceived = u.likesReceived | 0;
+    return o;
+  }
+  const mapPost = p => ({ id: p.id, seq: p.seq, authorId: idOut(p.authorId), text: p.text || '', image: mediaUrl(p.image), visibility: p.visibility, createdAt: p.createdAt, likeCount: p.likeCount | 0, likedByMe: !!p.likedByMe, commentCount: p.commentCount | 0 });
+  const mapComment = c => ({ id: c.id, seq: c.seq, postId: c.postId, authorId: idOut(c.authorId), text: c.text, createdAt: c.createdAt });
+  const mapMsg = m => ({ id: m.id, from: idOut(m.from), text: m.text, at: m.at });
+  const mapNotif = n => ({ id: n.id, type: n.type, userId: idOut(n.userId), postId: n.postId || null, at: n.at, read: !!n.read });
+  function mapConv(c) {
+    const lm = c.lastMessage, peer = idOut(c.peerId);
+    return { id: c.id, kind: 'dm', title: null, color: c.color | 0, members: ['me', peer], peerId: peer, unread: c.unread | 0, updatedAt: c.updatedAt, lastId: c.lastId | 0, lastMessage: lm ? { text: lm.text, at: lm.at, from: idOut(lm.from) } : null };
+  }
+
+  function setMe(raw) {
+    meId = raw.id;
+    if (raw.inbox) inbox = raw.inbox;
+    users.me = Object.assign(users.me || {}, mapUser(raw));
+    return users.me;
+  }
+  /* fusionne dans les objets existants : les références tenues par l'interface restent valides */
+  function ingestUsers(list) {
+    const out = [];
+    (list || []).forEach(raw => {
+      const m = mapUser(raw);
+      if (users[m.id]) Object.assign(users[m.id], m); else users[m.id] = m;
+      out.push(users[m.id]);
+    });
+    if (out.length) emit({ t: 'users', users: out });
+    return out;
+  }
+  const sortDesc = list => list.sort((a, b) => b.seq - a.seq);
+
+  /* ---------- photos ---------- */
+  const EXT = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png' };
+  function dataUrlToBlob(src) {
+    const m = /^data:([a-z]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/i.exec(String(src));
+    if (!m) throw new KodaError('KODA_IMAGE_INVALID');
+    const bin = atob(m[2]), arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new Blob([arr], { type: m[1].toLowerCase() });
+  }
+  function rand(n) {
+    const abc = '0123456789abcdefghijklmnopqrstuvwxyz';
+    const b = new Uint8Array(n);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(b); else for (let i = 0; i < n; i++) b[i] = Math.floor(Math.random() * 256);
+    let s = '';
+    for (let i = 0; i < n; i++) s += abc[b[i] % 36];
+    return s;
+  }
+  async function uploadImage(src) {
+    if (lastUpload && lastUpload.src === src) return lastUpload.path;
+    const blob = dataUrlToBlob(src), ext = EXT[blob.type];
+    if (!ext) throw new KodaError('KODA_IMAGE_INVALID');
+    if (blob.size > REMOTE.MAX_BYTES) throw new KodaError('IMAGE_TOO_BIG');
+    const t = await rpc('koda_upload_ticket');
+    const path = t.ticket + '/' + rand(12) + '.' + ext;
+    const r = await http('/storage/v1/object/' + REMOTE.BUCKET + '/' + path, {
+      method: 'POST',
+      headers: { 'Content-Type': blob.type, 'x-upsert': 'false', 'cache-control': 'max-age=31536000' },
+      body: blob,
+    }, 60000);
+    if (!r.ok) { console.warn('[KODA] envoi photo → HTTP ' + r.status, r.text.slice(0, 300)); throw new KodaError('UPLOAD'); }
+    lastUpload = { src: src, path: path };
+    return path;
+  }
+
+  /* ---------- messages : récupération et remise à l'interface ---------- */
+  async function fetchNew(convId) {
+    let out = [];
+    for (let i = 0; i < 3; i++) {
+      const after = cursor[convId] || 0;
+      const r = await rpc('koda_messages', { p_conv: convId, p_after: after, p_before: null, p_limit: 60 });
+      const list = r.messages.map(mapMsg);
+      if (list.length) cursor[convId] = Math.max(after, list[list.length - 1].id);
+      out = out.concat(list);
+      if (!r.more || !after) break;
+    }
+    return out;
+  }
+  function deliver(conv, list) {
+    const set = known[conv.id] || (known[conv.id] = new Set());
+    const fresh = list.filter(m => !set.has(m.id));
+    fresh.forEach((m, i) => {
+      set.add(m.id);
+      emit({ t: 'message', convId: conv.id, message: m, conv: conv, quiet: i < fresh.length - 1 });
+    });
+  }
+  async function refreshInbox() {
+    const both = await Promise.all([rpc('koda_sync'), rpc('koda_notifs', { p_limit: 40 })]);
+    const sync = both[0], nf = both[1];
+    ingestUsers(sync.users);
+    ingestUsers(nf.users);
+    pulseP = sync.p;
+    const convs = sync.convs.map(mapConv);
+    convs.forEach(c => { convCache[c.id] = c; });
+    emit({ t: 'convs', convs: convs });
+    for (const c of convs) {
+      if (!(c.id in cursor)) cursor[c.id] = 0; // discussion apparue entre-temps : on prend les derniers messages
+      if (c.lastId > cursor[c.id]) deliver(c, await fetchNew(c.id));
+    }
+    emit({ t: 'notifs', notifs: nf.notifs.map(mapNotif) });
+  }
+  async function checkPulse() {
+    if (busyInbox) { againInbox = true; return; }
+    busyInbox = true;
+    try {
+      do {
+        againInbox = false;
+        const r = await rpc('koda_pulse');
+        if (r.p !== pulseP) await refreshInbox();
+      } while (againInbox);
+    } finally { busyInbox = false; }
+  }
+  async function pollChat() {
+    const id = active;
+    if (!id) return;
+    const list = await fetchNew(id);
+    if (list.length) deliver(Object.assign({ id: id }, convCache[id], { unread: 0 }), list);
+  }
+
+  /* ---------- rafraîchissement automatique (direct si possible, sinon sondage) ---------- */
+  function loopPulse() {
+    clearTimeout(T.pulse);
+    if (!started || !seeing) return;
+    T.pulse = setTimeout(async () => {
+      try { await checkPulse(); } catch (e) { /* hors-ligne : on réessaie au prochain tour */ }
+      loopPulse();
+    }, wsState === 'live' ? 45000 : 25000);
+  }
+  function loopChat() {
+    clearTimeout(T.chat);
+    if (!started || !seeing || !active) return;
+    T.chat = setTimeout(async () => {
+      try { await pollChat(); } catch (e) { /* idem */ }
+      loopChat();
+    }, wsState === 'live' ? 12000 : 5000);
+  }
+
+  /* canal « en direct » : Realtime (WebSocket). Si ça ne marche pas, on s'en passe : le sondage suffit. */
+  function closeSocket() {
+    clearTimeout(T.retry);
+    clearTimeout(T.join);
+    clearInterval(T.hb);
+    const s = ws;
+    ws = null;
+    wsState = 'off';
+    if (s) {
+      s.onopen = s.onmessage = s.onerror = s.onclose = null;
+      try { s.close(); } catch (e) { /* déjà fermé */ }
+    }
+  }
+  function openSocket() {
+    if (ws || !started || !seeing || !inbox || wsFails >= 3 || typeof WebSocket === 'undefined') return;
+    const variant = wsFails; // 0 : clé publique · 1 : sans jeton · 2 : clé historique
+    const pub = REMOTE.KEYS[0], legacy = REMOTE.KEYS[REMOTE.KEYS.length - 1];
+    const topic = 'realtime:koda:i:' + inbox;
+    let sock;
+    try {
+      sock = new WebSocket(REMOTE.URL.replace(/^http/, 'ws') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(variant === 2 ? legacy : pub) + '&vsn=1.0.0');
+    } catch (e) { wsFails++; return; }
+    ws = sock;
+    wsState = 'connecting';
+    const send = o => { try { sock.send(JSON.stringify(o)); } catch (e) { /* socket fermé */ } };
+    const fail = () => {
+      const wasLive = wsState === 'live';
+      if (ws === sock) { ws = null; wsState = 'off'; }
+      clearInterval(T.hb);
+      clearTimeout(T.join);
+      sock.onopen = sock.onmessage = sock.onerror = sock.onclose = null;
+      try { sock.close(); } catch (e) { /* déjà fermé */ }
+      if (!started) return;
+      if (!wasLive) wsFails++;
+      emit({ t: 'live' });
+      loopPulse();
+      loopChat();
+      if (seeing && wsFails < 3) { clearTimeout(T.retry); T.retry = setTimeout(openSocket, wasLive ? 2000 : 1200 + wsFails * 800); }
+    };
+    sock.onopen = () => {
+      const payload = { config: { broadcast: { ack: false, self: false }, presence: { key: '' }, postgres_changes: [], private: false } };
+      if (variant === 0) payload.access_token = pub;
+      else if (variant === 2) payload.access_token = legacy;
+      send({ topic: topic, event: 'phx_join', payload: payload, ref: '1', join_ref: '1' });
+      T.join = setTimeout(() => { if (wsState !== 'live') fail(); }, 9000);
+    };
+    sock.onmessage = ev => {
+      let m = null;
+      try { m = JSON.parse(ev.data); } catch (e) { return; }
+      if (!m || m.topic !== topic) return;
+      if (m.event === 'phx_reply' && m.ref === '1') {
+        if (m.payload && m.payload.status === 'ok') {
+          clearTimeout(T.join);
+          wsState = 'live';
+          wsFails = 0;
+          T.hb = setInterval(() => send({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++wsRef) }), 25000);
+          emit({ t: 'live' });
+          loopPulse();
+          loopChat();
+          checkPulse().catch(() => {}); // rattrape ce qui est arrivé avant la connexion
+        } else fail();
+      } else if (m.event === 'broadcast') {
+        checkPulse().catch(() => {});
+      } else if (m.event === 'phx_error' || m.event === 'phx_close') fail();
+    };
+    sock.onclose = () => fail();
+    sock.onerror = () => { /* onclose suit toujours */ };
+  }
+
+  function onVis() {
+    seeing = document.visibilityState !== 'hidden';
+    if (!started) return;
+    if (seeing) {
+      clearTimeout(T.close);
+      const away = hiddenAt ? Date.now() - hiddenAt : 0;
+      hiddenAt = 0;
+      if (ws && away > 120000) closeSocket(); // connexion probablement morte après une longue absence
+      emit({ t: 'visible', away: away });
+      checkPulse().catch(() => {});
+      if (active) pollChat().catch(() => {});
+      loopPulse();
+      loopChat();
+      openSocket();
+    } else {
+      hiddenAt = Date.now();
+      clearTimeout(T.pulse);
+      clearTimeout(T.chat);
+      clearTimeout(T.close);
+      T.close = setTimeout(closeSocket, 60000);
+    }
+  }
+  function onOnline() {
+    if (!started) return;
+    checkPulse().catch(() => {});
+    openSocket();
+  }
+  function startAll() {
+    if (started || !token) return;
+    started = true;
+    seeing = document.visibilityState !== 'hidden';
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('online', onOnline);
+    loopPulse();
+    loopChat();
+    openSocket();
+  }
+  function stopAll() {
+    started = false;
+    ['pulse', 'chat', 'close'].forEach(k => clearTimeout(T[k]));
+    closeSocket();
+    document.removeEventListener('visibilitychange', onVis);
+    window.removeEventListener('online', onOnline);
+  }
+  function resetState() {
+    Object.keys(users).forEach(k => { delete users[k]; });
+    [cursor, known, convCache].forEach(o => Object.keys(o).forEach(k => { delete o[k]; }));
+    token = null; meId = null; inbox = null; authed = false; pulseP = null; active = null; lastUpload = null; wsFails = 0;
+  }
+  function begin(r) {
+    if (!r || r.error) throw new KodaError((r && r.error) || 'DEFAULT');
+    token = r.token;
+    sset(token);
+    setMe(r.me);
+    authed = true;
+    return users.me;
+  }
+
+  /* ---------- interface publique ---------- */
+  return {
+    on(fn) { subs.add(fn); },
+    get authed() { return authed; },
+    get live() { return wsState === 'live'; },
+
+    async init() {
+      token = sget();
+      if (!token) return { authed: false };
+      try {
+        setMe(await rpc('koda_me'));
+        authed = true;
+      } catch (e) {
+        if (e.code === 'KODA_AUTH') { token = null; sset(null); return { authed: false }; }
+        throw e;
+      }
+      return { authed: true };
+    },
+    async signup(handle, password, name) { return begin(await rpc('koda_signup', { p_handle: cleanHandle(handle), p_password: password, p_name: String(name || '').trim() }, { anon: true })); },
+    async login(handle, password) { return begin(await rpc('koda_login', { p_handle: cleanHandle(handle), p_password: password }, { anon: true })); },
+    async logout() {
+      const t = token;
+      stopAll();
+      resetState();
+      sset(null);
+      if (t) {
+        try { await http('/rest/v1/rpc/koda_logout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: t }) }, 8000); } catch (e) { /* hors-ligne : la session expirera d'elle-même */ }
+      }
+    },
+    async deleteAccount(password) {
+      const r = await rpc('koda_delete_account', { p_password: password });
+      if (r && r.error) throw new KodaError(r.error);
+      stopAll();
+      resetState();
+      sset(null);
+    },
+    start() { startAll(); },
+    stop() { stopAll(); },
+
+    async load() {
+      const all = await Promise.all([
+        rpc('koda_feed', { p_before: null, p_after: null, p_limit: REMOTE.PAGE }),
+        rpc('koda_sync'),
+        rpc('koda_notifs', { p_limit: 40 }),
+      ]);
+      const feed = all[0], sync = all[1], nf = all[2];
+      ingestUsers(feed.users);
+      ingestUsers(sync.users);
+      ingestUsers(nf.users);
+      const convs = sync.convs.map(mapConv);
+      convs.forEach(c => { cursor[c.id] = c.lastId; convCache[c.id] = c; });
+      pulseP = sync.p;
+      return {
+        me: users.me,
+        users: Object.keys(users).map(k => users[k]),
+        posts: sortDesc(feed.posts.map(mapPost)),
+        more: !!feed.more,
+        convs: convs,
+        notifs: nf.notifs.map(mapNotif),
+      };
+    },
+    async refreshMe() { setMe(await rpc('koda_me')); emit({ t: 'users', users: [users.me] }); return users.me; },
+
+    /* --- publications --- */
+    async morePosts(beforeSeq) {
+      const r = await rpc('koda_feed', { p_before: beforeSeq, p_after: null, p_limit: REMOTE.PAGE });
+      ingestUsers(r.users);
+      return { posts: sortDesc(r.posts.map(mapPost)), more: !!r.more };
+    },
+    async newerPosts(afterSeq) {
+      const r = await rpc('koda_feed', { p_before: null, p_after: afterSeq, p_limit: REMOTE.PAGE });
+      ingestUsers(r.users);
+      return { posts: sortDesc(r.posts.map(mapPost)), more: !!r.more };
+    },
+    async userPosts(userId, beforeSeq) {
+      const r = await rpc('koda_user_posts', { p_user: idIn(userId), p_before: beforeSeq == null ? null : beforeSeq, p_limit: 24 });
+      ingestUsers(r.users);
+      return { posts: sortDesc(r.posts.map(mapPost)), more: !!r.more };
+    },
+    async likedPosts(beforeSeq) {
+      const r = await rpc('koda_liked', { p_before: beforeSeq == null ? null : beforeSeq, p_limit: 24 });
+      ingestUsers(r.users);
+      return { posts: sortDesc(r.posts.map(mapPost)), more: !!r.more };
+    },
+    async post(id) {
+      try {
+        const r = await rpc('koda_post', { p_id: id });
+        ingestUsers(r.users);
+        return r.posts && r.posts[0] ? mapPost(r.posts[0]) : null;
+      } catch (e) { if (e.code === 'KODA_NOT_FOUND') return null; throw e; }
+    },
+    async createPost(d) {
+      const path = d.image ? await uploadImage(d.image) : null;
+      return mapPost(await rpc('koda_create_post', { p_text: String(d.text || '').trim(), p_image: path, p_visibility: d.visibility || 'public' }));
+    },
+    async deletePost(id) { await rpc('koda_delete_post', { p_id: id }); return true; },
+    async toggleLike(id) {
+      const r = await rpc('koda_toggle_like', { p_post: id });
+      return { likedByMe: !!r.likedByMe, likeCount: r.likeCount | 0 };
+    },
+    async comments(postId) {
+      const r = await rpc('koda_comments', { p_post: postId, p_limit: 100 });
+      ingestUsers(r.users);
+      return r.comments.map(mapComment).sort((a, b) => a.seq - b.seq);
+    },
+    async addComment(postId, text) {
+      const r = await rpc('koda_add_comment', { p_post: postId, p_text: String(text || '').trim() });
+      return Object.assign(mapComment(r.comment), { commentCount: r.commentCount | 0 });
+    },
+
+    /* --- personnes --- */
+    async people(q) {
+      const r = await rpc('koda_people', { p_q: String(q || '').trim().replace(/^@/, ''), p_limit: 30 });
+      return ingestUsers(r.users);
+    },
+    async person(userId) {
+      const id = idIn(userId);
+      const both = await Promise.all([rpc('koda_person', { p_user: id }), rpc('koda_user_posts', { p_user: id, p_before: null, p_limit: 12 })]);
+      const u = ingestUsers([both[0].user])[0];
+      ingestUsers(both[1].users);
+      return { user: u, posts: sortDesc(both[1].posts.map(mapPost)), more: !!both[1].more };
+    },
+    async follow(userId, on) {
+      const r = await rpc('koda_follow', { p_user: idIn(userId), p_on: !!on });
+      const got = ingestUsers([r.me, r.user]);
+      return { user: got[1], me: got[0] };
+    },
+    async updateMe(patch) {
+      const p = {};
+      ['name', 'bio', 'city'].forEach(k => { if (k in patch) p[k] = String(patch[k]).trim(); });
+      if ('handle' in patch) p.handle = cleanHandle(patch.handle);
+      if ('avatar' in patch) p.avatar = patch.avatar ? await uploadImage(patch.avatar) : null;
+      const me = setMe(await rpc('koda_update_me', { p_patch: p }));
+      emit({ t: 'users', users: [me] });
+      return me;
+    },
+
+    /* --- messagerie --- */
+    async messages(convId) {
+      const r = await rpc('koda_messages', { p_conv: convId, p_after: 0, p_before: null, p_limit: 60 });
+      const list = r.messages.map(mapMsg);
+      known[convId] = new Set(list.map(m => m.id));
+      if (list.length) cursor[convId] = list[list.length - 1].id;
+      return { messages: list, more: !!r.more };
+    },
+    async olderMessages(convId, beforeId) {
+      const r = await rpc('koda_messages', { p_conv: convId, p_after: 0, p_before: beforeId, p_limit: 60 });
+      const list = r.messages.map(mapMsg), set = known[convId] || (known[convId] = new Set());
+      list.forEach(m => set.add(m.id));
+      return { messages: list, more: !!r.more };
+    },
+    async markRead(convId) {
+      if (!cursor[convId]) return;
+      await rpc('koda_mark_read', { p_conv: convId, p_upto: cursor[convId] });
+    },
+    async getOrCreateDM(userId) {
+      const r = await rpc('koda_open_conv', { p_user: idIn(userId) });
+      ingestUsers([r.user]);
+      const c = mapConv(r.conv);
+      if (!(c.id in cursor)) cursor[c.id] = c.lastId;
+      convCache[c.id] = c;
+      return c;
+    },
+    async sendMessage(convId, text) {
+      const r = await rpc('koda_send', { p_conv: convId, p_text: String(text || '').trim() });
+      const m = mapMsg(r.message);
+      (known[convId] || (known[convId] = new Set())).add(m.id);
+      return m;
+    },
+    setActiveConv(convId) {
+      active = convId || null;
+      clearTimeout(T.chat);
+      if (active) loopChat();
+    },
+
+    /* --- notifications --- */
+    async markNotifsRead() { await rpc('koda_notifs_read'); },
+  };
+})();
+
+/* ===== KODA · interface ===== */
+const S = {
+  me: null, users: {}, posts: [], convs: [], notifs: [], msgs: {}, tab: 'home', ptab: 'posts', openConv: null, typing: null,
+  cache: {},                 // publications connues, par id : un seul objet par publication, partagé par tous les écrans
+  mine: [], mineMore: false, // mes publications (grille du profil)
+  liked: null, likedMore: false, // publications aimées (null = pas encore chargées)
+  feedMore: false, pending: [], pendingGap: false, pendingMore: false, msgMore: {}, busy: {}, feedTimer: 0,
+};
+let api = null;
+const SEARCH_WAIT = BUILD_ONLINE ? 300 : 0;
+
+const VIS = {
+  public: { label: 'Public', icon: 'globe' },
+  followers: { label: 'Abonnés', icon: 'users' },
+  private: { label: 'Moi uniquement', icon: 'lock' },
+};
+const TABS = [
+  { id: 'home', label: 'Accueil', ico: 'home' },
+  { id: 'chats', label: 'Discussion', ico: 'chat' },
+  { id: 'profile', label: 'Profil', ico: 'user' },
+];
+const userOf = id => S.users[id] || { id: id, name: 'Utilisateur', handle: '', color: 6 };
+const curConv = () => S.convs.find(c => c.id === S.openConv);
+const emptyBlock = (icon, text, small) => '<div class="empty' + (small ? ' small' : '') + '">' + ic(icon, small ? 32 : 44) + '<span>' + text + '</span></div>';
+const moreBtn = (act, label) => '<button class="more-btn" type="button" data-act="' + act + '">' + (label || 'Voir plus') + '</button>';
+
+/* une seule version de chaque publication : les mises à jour (J'aime, commentaires) se voient partout */
+const postById = id => S.cache[id] || null;
+function ingest(list) {
+  return list.map(p => {
+    const cur = S.cache[p.id];
+    if (cur) { Object.assign(cur, p); return cur; }
+    S.cache[p.id] = p;
+    return p;
+  });
+}
+const notIn = arr => p => !arr.some(x => x.id === p.id);
+
+/* ---------- pile d'écrans superposés + bouton retour du téléphone ---------- */
+const Overlays = {
+  stack: [],
+  skips: [],
+  top() { return this.stack[this.stack.length - 1]; },
+  open(entry, replacing) {
+    const i = replacing ? this.stack.indexOf(replacing) : -1;
+    if (i > -1) {
+      this.stack.splice(i, 1);
+      replacing.hide();
+      entry.h = replacing.h;
+    } else {
+      try { history.pushState({ koda: 1 }, ''); entry.h = true; } catch (e) { entry.h = false; }
+    }
+    this.stack.push(entry);
+    entry.show();
+  },
+  close(entry) {
+    const i = this.stack.indexOf(entry);
+    if (i < 0) return;
+    this.stack.splice(i, 1);
+    entry.hide();
+    if (entry.h) {
+      this.skips.push(Date.now());
+      try { history.back(); } catch (e) { this.skips.pop(); }
+    }
+  },
+  pop() {
+    const now = Date.now();
+    this.skips = this.skips.filter(t => now - t < 1500);
+    if (this.skips.length) { this.skips.shift(); return; }
+    const e = this.stack.pop();
+    if (e) { e.h = false; e.hide(); }
+  },
+};
+
+/* ---------- feuilles du bas ---------- */
+function sheet(html, opts) {
+  opts = opts || {};
+  const wrap = document.createElement('div');
+  wrap.className = 'sheet-wrap';
+  wrap.innerHTML = '<div class="backdrop"></div><div class="sheet' + (opts.tall ? ' tall' : '') + '" role="dialog" aria-modal="true"><div class="grab"></div>' + html + '</div>';
+  const entry = {
+    el: wrap,
+    show() { $('#sheet-root').appendChild(wrap); void wrap.offsetWidth; wrap.classList.add('open'); },
+    hide() { wrap.classList.remove('open'); if (opts.onHide) opts.onHide(); setTimeout(() => wrap.remove(), 320); },
+    close() { Overlays.close(entry); },
+  };
+  $('.backdrop', wrap).addEventListener('click', () => entry.close());
+  wrap.addEventListener('click', e => { if (e.target.closest('[data-close]')) entry.close(); });
+  Overlays.open(entry, opts.replacing);
+  if (opts.onMount) opts.onMount(wrap, entry);
+  return entry;
+}
+
+function confirmSheet(o) {
+  return new Promise(resolve => {
+    let done = false;
+    sheet(
+      '<div class="confirm"><h3>' + esc(o.title) + '</h3><p>' + esc(o.text) + '</p>' +
+      '<div class="row-btns"><button class="btn-soft" data-r="0" type="button">Annuler</button>' +
+      '<button class="btn-primary' + (o.danger ? ' danger' : '') + '" data-r="1" type="button">' + esc(o.ok || 'Confirmer') + '</button></div></div>',
+      {
+        replacing: o.replacing,
+        onHide() { if (!done) { done = true; resolve(false); } },
+        onMount(w, entry) {
+          w.addEventListener('click', ev => {
+            const b = ev.target.closest('[data-r]');
+            if (!b) return;
+            done = true;
+            resolve(b.dataset.r === '1');
+            entry.close();
+          });
+        },
+      }
+    );
+  });
+}
+
+/* ---------- petits utilitaires d'interface ---------- */
+let toastTimer = null;
+function toast(msg, onClick) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.onclick = onClick ? () => { t.classList.remove('show'); onClick(); } : null;
+  t.classList.toggle('act', !!onClick);
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), onClick ? 4200 : 2300);
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* repli ci-dessous */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (e) { return false; }
+}
+
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Image illisible.')); };
+    img.src = url;
+  });
+}
+/* Compresse la photo avant tout envoi : WebP si le navigateur sait (sinon JPEG), redimensionnée,
+   puis qualité et taille réduites jusqu'à passer sous `cap` octets (économise l'espace et les données mobiles). */
+let webpOK = null;
+function canWebp() {
+  if (webpOK === null) {
+    try { webpOK = document.createElement('canvas').toDataURL('image/webp').indexOf('data:image/webp') === 0; } catch (e) { webpOK = false; }
+  }
+  return webpOK;
+}
+const dataBytes = d => Math.round((d.length - d.indexOf(',') - 1) * 3 / 4);
+async function imageToDataURL(file, o) {
+  o = o || {};
+  if (!/^image\//.test(file.type)) throw new Error('Choisissez une image.');
+  const img = await loadImage(file);
+  let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+  if (o.square) { const m = Math.min(sw, sh); sx = (sw - m) / 2; sy = (sh - m) / 2; sw = sh = m; }
+  const type = canWebp() ? 'image/webp' : 'image/jpeg';
+  let side = o.max || 1080, q = o.quality || 0.8, out = '';
+  for (let i = 0; i < 6; i++) {
+    const r = Math.min(1, side / Math.max(sw, sh));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(sw * r));
+    c.height = Math.max(1, Math.round(sh * r));
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff';
+    g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    out = c.toDataURL(type, q);
+    if (!o.cap || dataBytes(out) <= o.cap) break;
+    q = Math.max(0.5, q - 0.1);
+    if (q <= 0.6) side = Math.round(side * 0.85); // d'abord la qualité, puis la taille
+  }
+  return out;
+}
+const PHOTO = { max: 1000, quality: 0.78, cap: 150 * 1024 };
+const AVATAR = { max: 360, square: true, quality: 0.8, cap: 40 * 1024 };
+const autoGrow = ta => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; };
+
+/* ---------- publications ---------- */
+function postCard(p) {
+  const u = userOf(p.authorId), v = VIS[p.visibility] || VIS.public;
+  const lk = p.likeCount, cm = p.commentCount, id = esc(p.id), aid = esc(p.authorId);
+  return '<article class="post" data-post="' + id + '">' +
+    '<div class="post-head"><span class="hit" data-act="person" data-id="' + aid + '">' + avatar(u, 38) + '</span>' +
+      '<div class="post-who" data-act="person" data-id="' + aid + '"><div class="name">' + esc(u.name) + '</div>' +
+      '<div class="meta"><span data-ts="' + p.createdAt + '">' + timeAgo(p.createdAt) + '</span><i>·</i><span>' + v.label + '</span><i>·</i>' + ic(v.icon, 12) + '</div></div>' +
+      '<button class="icon-btn" data-act="post-menu" data-id="' + id + '" aria-label="Plus d’options">' + icf('dots', 20) + '</button></div>' +
+    (p.text ? '<p class="post-text">' + esc(p.text) + '</p>' : '') +
+    (p.image ? '<img class="post-img" src="' + esc(p.image) + '" alt="Photo de la publication" loading="lazy" decoding="async">' : '') +
+    (lk || cm ? '<div class="post-stats">' +
+      (lk ? '<span class="likes"><span class="like-dot">' + icf('thumb', 10) + '</span>' + lk + '</span>' : '') +
+      '<span class="grow"></span>' +
+      (cm ? '<button class="lnk" data-act="comments" data-id="' + id + '">' + cm + NB + 'commentaire' + (cm > 1 ? 's' : '') + '</button>' : '') + '</div>' : '') +
+    '<div class="post-actions">' +
+      '<button class="act like' + (p.likedByMe ? ' liked' : '') + '" data-act="like" data-id="' + id + '" aria-pressed="' + (p.likedByMe ? 'true' : 'false') + '">' + ic('thumb', 19, 'off') + icf('thumb', 19, 'on') + '<span>J’aime</span></button>' +
+      '<button class="act" data-act="comments" data-id="' + id + '">' + ic('comment', 19) + '<span>Commenter</span></button>' +
+      '<button class="act" data-act="share" data-id="' + id + '">' + ic('share', 19) + '<span>Partager</span></button></div>' +
+  '</article>';
+}
+
+function updatePostEls(id, pulse) {
+  const p = postById(id);
+  if (!p) return;
+  $$('[data-post="' + CSS.escape(id) + '"]').forEach(el => {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = postCard(p);
+    const n = tmp.firstElementChild;
+    if (pulse) { const b = $('.act.like', n); if (b) b.classList.add('pulse'); }
+    el.replaceWith(n);
+  });
+}
+
+async function toggleLike(id) {
+  const p = postById(id);
+  if (!p) return;
+  p.likedByMe = !p.likedByMe;
+  p.likeCount += p.likedByMe ? 1 : -1;
+  updatePostEls(id, true);
+  try {
+    const r = await api.toggleLike(id);
+    if (r.likedByMe !== p.likedByMe || r.likeCount !== p.likeCount) {
+      p.likedByMe = r.likedByMe;
+      p.likeCount = r.likeCount;
+      updatePostEls(id);
+    }
+  } catch (e) {
+    p.likedByMe = !p.likedByMe;
+    p.likeCount += p.likedByMe ? 1 : -1;
+    updatePostEls(id);
+    toast(e.message || 'Action impossible pour le moment');
+  }
+}
+
+async function deletePost(id) {
+  try {
+    await api.deletePost(id);
+    const drop = arr => { const i = arr.findIndex(p => p.id === id); if (i > -1) arr.splice(i, 1); };
+    [S.posts, S.mine, S.pending].forEach(drop);
+    if (S.liked) drop(S.liked);
+    delete S.cache[id];
+    S.notifs = S.notifs.filter(n => n.postId !== id);
+    renderFeed();
+    renderProfile();
+    updateBell();
+    $$('[data-post="' + CSS.escape(id) + '"]').forEach(el => el.remove());
+    if (Overlays.stack.indexOf(postsEntry) > -1 && !$('#posts-list .post')) Overlays.close(postsEntry);
+    toast('Publication supprimée');
+  } catch (e) { toast(e.message || 'Suppression impossible'); }
+}
+
+async function shareProfile() {
+  const text = 'Retrouve-moi sur KODA : @' + S.me.handle;
+  try { if (navigator.share) { await navigator.share({ title: 'KODA', text: text }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  toast((await copyText(text)) ? 'Texte copié ✓' : 'Partage indisponible ici');
+}
+async function sharePost(id) {
+  const p = postById(id);
+  if (!p) return;
+  const text = (userOf(p.authorId).name + ' sur KODA' + (p.text ? ' : ' + p.text : '')).slice(0, 300);
+  try {
+    if (navigator.share) { await navigator.share({ title: 'KODA', text: text }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  toast((await copyText(text)) ? 'Texte copié, prêt à partager ✓' : 'Partage indisponible ici');
+}
+
+/* ---------- accueil ---------- */
+let feedIO = null;
+function watchFeedMore() {
+  const el = $('#feed-more');
+  if (!el || !('IntersectionObserver' in window)) return;
+  if (!feedIO) feedIO = new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) loadMoreFeed(); }, { root: $('#home-scroll'), rootMargin: '0px 0px 500px 0px' });
+  feedIO.unobserve(el);
+  if (S.feedMore) feedIO.observe(el);
+}
+function renderFeedMore() {
+  $('#feed-more').innerHTML = S.feedMore ? moreBtn('more-feed') : '';
+  watchFeedMore();
+}
+function renderFeed() {
+  $('#feed').innerHTML = S.posts.length ? S.posts.map(postCard).join('') : emptyBlock('image', 'Aucune publication pour le moment');
+  renderFeedMore();
+}
+async function loadMoreFeed() {
+  if (!S.feedMore || S.busy.feed || !S.posts.length) return;
+  S.busy.feed = true;
+  const b = $('#feed-more .more-btn');
+  if (b) b.textContent = 'Chargement…';
+  try {
+    const r = await api.morePosts(S.posts[S.posts.length - 1].seq);
+    const add = ingest(r.posts).filter(notIn(S.posts));
+    S.posts = S.posts.concat(add);
+    S.feedMore = r.more;
+    $('#feed').insertAdjacentHTML('beforeend', add.map(postCard).join(''));
+  } catch (e) { toast(e.message || 'Chargement impossible'); }
+  S.busy.feed = false;
+  renderFeedMore();
+}
+function showPill() {
+  const el = $('#new-pill'), n = S.pending.length;
+  el.hidden = !n;
+  if (n) el.textContent = '↑ ' + n + NB + (n > 1 ? 'nouvelles publications' : 'nouvelle publication');
+}
+function showPending() {
+  if (S.pendingGap) { S.posts = S.pending.slice(); S.feedMore = S.pendingMore; } // trop de nouveautés : on repart du début du fil
+  else S.posts = S.pending.concat(S.posts.filter(notIn(S.pending)));
+  S.pending = [];
+  S.pendingGap = false;
+  showPill();
+  renderFeed();
+  toTop($('#v-home'));
+}
+/* nouvelles publications : on les ajoute en tête, ou on propose un bouton si on est en train de lire plus bas */
+async function refreshFeed(o) {
+  o = o || {};
+  if (!BUILD_ONLINE || S.busy.refresh) return;
+  S.busy.refresh = true;
+  try {
+    const top = S.posts.reduce((m, p) => Math.max(m, p.seq || 0), 0);
+    let r = await api.newerPosts(top);
+    let gap = false;
+    if (r.more && top > 0) { r = await api.newerPosts(0); gap = true; } // trop de nouveautés : on repart du début du fil
+    const fresh = ingest(r.posts).filter(notIn(gap ? [] : S.posts));
+    if (!fresh.length) { if (!o.silent) toast('Tu es à jour ✓'); return; }
+    if (o.silent && $('#home-scroll').scrollTop > 160) {
+      // on est en train de lire plus bas : on propose un bouton, sans rien bouger sous les yeux
+      S.pending = gap ? fresh : fresh.concat(S.pending.filter(notIn(fresh)));
+      if (gap) { S.pendingGap = true; S.pendingMore = r.more; }
+      showPill();
+    } else {
+      S.posts = gap ? fresh : fresh.concat(S.posts);
+      if (gap || top === 0) S.feedMore = r.more;
+      S.pending = [];
+      S.pendingGap = false;
+      showPill();
+      renderFeed();
+    }
+  } catch (e) { if (!o.silent) toast(e.message || 'Actualisation impossible'); } finally { S.busy.refresh = false; }
+}
+function updateBell() { $('#bell-dot').hidden = !S.notifs.some(n => !n.read); }
+function renderHome() {
+  $('#home-av').innerHTML = avatar(S.me, 34);
+  renderFeed();
+  updateBell();
+}
+
+/* ---------- discussion : liste ---------- */
+const convPeer = c => userOf(c.members.find(m => m !== 'me'));
+const convTitle = c => (c.kind === 'dm' ? convPeer(c).name : c.title);
+const convAvatar = (c, size) => (c.kind === 'dm' ? avatar(convPeer(c), size) : avatar({ name: c.title, color: c.color }, size));
+
+function convRow(c) {
+  const lm = c.lastMessage;
+  let prev = lm ? lm.text : '';
+  if (lm && c.kind === 'group' && lm.from !== 'me') prev = userOf(lm.from).name.split(' ')[0] + NB + ': ' + prev;
+  return '<div class="conv' + (c.unread ? ' unread' : '') + '" role="button" tabindex="0" data-act="open-chat" data-id="' + esc(c.id) + '">' +
+    convAvatar(c, 48) +
+    '<div class="conv-body"><div class="conv-name">' + esc(convTitle(c)) + '</div><span class="conv-time">' + convTime(lm ? lm.at : c.updatedAt) + '</span>' +
+    '<div class="conv-last">' + esc(prev) + '</div>' +
+    (c.unread ? '<span class="ubadge">' + (c.unread > 9 ? '9+' : c.unread) + '</span>' : '') +
+    '</div></div>';
+}
+function renderChats() {
+  const q = norm($('#chat-search').value.trim());
+  const list = S.convs
+    .filter(c => c.lastMessage || S.openConv === c.id)
+    .filter(c => !q || norm(convTitle(c)).includes(q) || norm(c.lastMessage ? c.lastMessage.text : '').includes(q))
+    .sort((a, b) => b.updatedAt - a.updatedAt);
+  $('#conv-list').innerHTML = list.length ? list.map(convRow).join('') : emptyBlock('chat', q ? 'Aucune discussion trouvée' : 'Aucune discussion pour le moment', true);
+}
+
+/* ---------- discussion : conversation ---------- */
+const chatEntry = {
+  show() { const el = $('#chat'); el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); },
+  hide() {
+    const el = $('#chat');
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+    $('#msg-input').blur();
+    S.openConv = null;
+    S.typing = null;
+    if (api) api.setActiveConv(null);
+    renderChats();
+  },
+};
+function chatSubHTML(c) {
+  if (S.typing && S.typing.convId === c.id) {
+    return '<small id="chat-sub" class="live">' + esc(c.kind === 'group' ? userOf(S.typing.userId).name + ' écrit…' : 'écrit…') + '</small>';
+  }
+  return '<small id="chat-sub">' + esc(c.kind === 'group' ? c.members.length + ' membres' : '@' + convPeer(c).handle) + '</small>';
+}
+function renderChatHeader() {
+  const c = curConv();
+  if (!c) return;
+  const act = c.kind === 'dm' ? ' data-act="person" data-id="' + esc(convPeer(c).id) + '"' : '';
+  $('#chat-head').innerHTML = '<button class="icon-btn" data-act="back" aria-label="Retour">' + ic('back', 22) + '</button>' +
+    '<span class="hit"' + act + '>' + convAvatar(c, 36) + '</span>' +
+    '<div class="chat-title"' + act + '><b>' + esc(convTitle(c)) + '</b>' + chatSubHTML(c) + '</div>';
+}
+function renderChatSub() {
+  const c = curConv(), el = $('#chat-sub');
+  if (c && el) el.outerHTML = chatSubHTML(c);
+}
+function renderMsgs(forceScroll) {
+  const c = curConv();
+  if (!c) return;
+  const list = S.msgs[c.id] || [];
+  const box = $('#msgs');
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
+  let html = S.msgMore[c.id] ? '<button class="more-btn" type="button" data-act="older">Messages précédents</button>' : '', lastDay = null;
+  list.forEach((m, i) => {
+    const d = dayStart(m.at), mine = m.from === 'me', prev = list[i - 1], next = list[i + 1];
+    if (d !== lastDay) { html += '<div class="day-sep">' + dayLabel(m.at) + '</div>'; lastDay = d; }
+    const cont = prev && prev.from === m.from && dayStart(prev.at) === d && m.at - prev.at < 3e5;
+    const more = next && next.from === m.from && dayStart(next.at) === d && next.at - m.at < 3e5;
+    html += '<div class="row' + (mine ? ' me' : '') + (cont ? ' cont' : '') + '">';
+    if (c.kind === 'group' && !mine && !cont) html += '<span class="who">' + esc(userOf(m.from).name) + '</span>';
+    html += '<div class="bubble">' + esc(m.text) + '</div>';
+    if (!more) html += '<span class="time">' + hhmm(m.at) + '</span>';
+    html += '</div>';
+  });
+  if (S.typing && S.typing.convId === c.id) html += '<div class="row"><div class="bubble typing" aria-label="écrit…"><i></i><i></i><i></i></div></div>';
+  box.innerHTML = html || emptyBlock('chat', 'Dites bonjour à ' + esc(convTitle(c)) + ' 👋', true);
+  if (forceScroll || nearBottom) box.scrollTop = box.scrollHeight;
+}
+async function loadOlder() {
+  const c = curConv();
+  const list = c && S.msgs[c.id];
+  if (!list || !list.length || S.busy.older) return;
+  S.busy.older = true;
+  const box = $('#msgs'), h0 = box.scrollHeight, t0 = box.scrollTop;
+  try {
+    const r = await api.olderMessages(c.id, list[0].id);
+    S.msgs[c.id] = r.messages.filter(notIn(list)).concat(list);
+    S.msgMore[c.id] = r.more;
+    renderMsgs(false);
+    box.scrollTop = t0 + (box.scrollHeight - h0); // on garde la même ligne à l'écran
+  } catch (e) { toast(e.message || 'Messages indisponibles'); }
+  S.busy.older = false;
+}
+async function openChat(convId, replacing) {
+  const c = S.convs.find(x => x.id === convId);
+  if (!c) return;
+  S.openConv = convId;
+  S.typing = null;
+  renderChatHeader();
+  $('#msgs').innerHTML = '';
+  try {
+    const r = await api.messages(convId);
+    S.msgs[convId] = r.messages;
+    S.msgMore[convId] = !!r.more;
+  } catch (e) { toast(e.message || 'Messages indisponibles'); if (!S.msgs[convId]) S.msgs[convId] = []; }
+  renderMsgs(true);
+  if (Overlays.stack.indexOf(chatEntry) < 0) Overlays.open(chatEntry, replacing);
+  api.setActiveConv(convId);
+  if (c.unread) { c.unread = 0; api.markRead(convId).catch(() => {}); renderChats(); }
+}
+async function sendMsg() {
+  const c = curConv(), ta = $('#msg-input'), text = ta.value.trim();
+  if (!c || !text) return;
+  ta.value = '';
+  autoGrow(ta);
+  $('#send-btn').disabled = true;
+  try {
+    const m = await api.sendMessage(c.id, text);
+    if (!S.msgs[c.id]) S.msgs[c.id] = [];
+    if (!S.msgs[c.id].some(x => x.id === m.id)) S.msgs[c.id].push(m);
+    c.lastMessage = { text: m.text, at: m.at, from: m.from };
+    c.updatedAt = m.at;
+    renderMsgs(true);
+    renderChats();
+  } catch (e) {
+    ta.value = text;
+    $('#send-btn').disabled = false;
+    toast(e.message || 'Envoi impossible');
+  }
+}
+async function startDM(userId, replacing) {
+  try {
+    const c = await api.getOrCreateDM(userId);
+    if (!S.convs.some(x => x.id === c.id)) S.convs.push(c);
+    await openChat(c.id, replacing);
+  } catch (e) { toast(e.message || 'Impossible d’ouvrir la discussion'); }
+}
+
+/* événements poussés par l'adaptateur (messages reçus, « écrit… », nouveautés…) */
+const mergeUsers = list => list.forEach(u => { S.users[u.id] = S.users[u.id] ? Object.assign(S.users[u.id], u) : u; });
+function onEvent(ev) {
+  if (ev.t === 'users') { mergeUsers(ev.users); return; }
+  if (ev.t === 'typing') {
+    S.typing = ev.on ? { convId: ev.convId, userId: ev.userId } : null;
+    if (S.openConv === ev.convId) { renderChatSub(); renderMsgs(false); }
+    return;
+  }
+  if (ev.t === 'convs') {
+    ev.convs.forEach(nc => {
+      const c = S.convs.find(x => x.id === nc.id);
+      if (!c) { S.convs.push(nc); return; }
+      const open = S.openConv === nc.id && Overlays.stack.indexOf(chatEntry) > -1;
+      Object.assign(c, nc, open ? { unread: 0 } : {});
+    });
+    renderChats();
+    return;
+  }
+  if (ev.t === 'notifs') {
+    const old = new Set(S.notifs.map(n => n.id)), fresh = ev.notifs.filter(n => !n.read && !old.has(n.id));
+    S.notifs = ev.notifs;
+    updateBell();
+    if (fresh.length) {
+      const n = fresh[0], who = userOf(n.userId).name;
+      toast(who + (n.type === 'like' ? ' a aimé votre publication' : n.type === 'comment' ? ' a commenté votre publication' : ' vous suit maintenant'), () => openNotifs());
+    }
+    return;
+  }
+  if (ev.t === 'visible') {
+    if (S.tab === 'home' && !Overlays.stack.length && ev.away > 60000) refreshFeed({ silent: true });
+    return;
+  }
+  if (ev.t === 'auth-lost') { signedOut('Session expirée. Reconnecte-toi.'); return; }
+  if (ev.t === 'message') {
+    const convId = ev.convId, m = ev.message;
+    let c = S.convs.find(x => x.id === convId);
+    if (!c) { c = ev.conv; S.convs.push(c); }
+    const list = S.msgs[convId], dup = !!(list && list.some(x => x.id === m.id));
+    if (!dup) {
+      if (!c.lastMessage || m.at >= c.lastMessage.at) { c.lastMessage = { text: m.text, at: m.at, from: m.from }; c.updatedAt = m.at; }
+      if (list) list.push(m);
+    }
+    if (S.openConv === convId && Overlays.stack.indexOf(chatEntry) > -1) {
+      c.unread = 0;
+      api.markRead(convId).catch(() => {});
+      renderMsgs(false);
+      renderChatSub();
+    } else {
+      c.unread = ev.conv.unread;
+      if (!dup && m.from !== 'me' && !ev.quiet) {
+        const who = c.kind === 'dm' ? userOf(m.from).name : c.title;
+        toast(who + NB + ': ' + m.text, () => openChat(convId));
+      }
+    }
+    renderChats();
+  }
+}
+
+/* ---------- profil (façon TikTok) ---------- */
+const TILE_BG = [['#1667f2', '#5aa4ff'], ['#7c3aed', '#c08bff'], ['#f97316', '#ffb347'], ['#0d9f6e', '#4be3a8'], ['#e11d48', '#ff7a95'], ['#0891b2', '#5fe0f2']];
+function tile(p) {
+  let h = 0;
+  for (let i = 0; i < p.id.length; i++) h = (h * 31 + p.id.charCodeAt(i)) >>> 0;
+  const c = TILE_BG[h % TILE_BG.length];
+  return '<button class="tile" type="button" data-act="open-post" data-id="' + esc(p.id) + '" aria-label="Ouvrir la publication"' +
+    (p.image ? '' : ' style="background:linear-gradient(160deg,' + c[0] + ',' + c[1] + ')"') + '>' +
+    (p.image ? '<img src="' + esc(p.image) + '" alt="" loading="lazy" decoding="async">' : '<span class="t-text"><span>' + esc(p.text) + '</span></span>') +
+    '<span class="t-likes">' + icf('heart', 12) + compact(p.likeCount) + '</span></button>';
+}
+function renderProfile() {
+  const sc = $('#p-scroll'), top = sc.scrollTop, me = S.me;
+  if (!me) return;
+  const likesTab = S.ptab === 'likes', list = likesTab ? S.liked : S.mine, more = likesTab ? S.likedMore : S.mineMore;
+  const got = typeof me.likesReceived === 'number' ? me.likesReceived : S.mine.reduce((n, p) => n + p.likeCount, 0);
+  const d = new Date(me.joinedAt);
+  const bits = [];
+  if (me.city) bits.push('<span>' + ic('pin', 13) + esc(me.city) + '</span>');
+  bits.push('<span>' + ic('calendar', 13) + 'Inscrit en ' + MONTHS_FULL[d.getMonth()] + ' ' + d.getFullYear() + '</span>');
+  $('#p-title').textContent = me.name;
+  sc.innerHTML =
+    '<div class="p-head">' +
+      '<div class="avatar-wrap">' + avatar(me, 92) + '<button class="cam-badge" data-act="pick-avatar" aria-label="Changer la photo de profil">' + ic('camera', 14) + '</button></div>' +
+      '<p class="p-handle">@' + esc(me.handle) + '</p>' +
+      '<div class="p-stats">' +
+        '<div class="p-stat"><b>' + compact(me.following) + '</b><span>Abonnements</span></div>' +
+        '<div class="p-stat"><b>' + compact(me.followers) + '</b><span>Abonnés</span></div>' +
+        '<div class="p-stat"><b>' + compact(got) + '</b><span>J’aime</span></div></div>' +
+      '<div class="p-btns"><button class="btn-grey" data-act="edit-profile">Modifier le profil</button><button class="btn-grey" data-act="share-profile">Partager le profil</button></div>' +
+      (me.bio ? '<p class="p-bio">' + esc(me.bio) + '</p>' : '<button class="p-bio add" data-act="edit-profile">+ Ajouter une bio</button>') +
+      '<div class="p-meta">' + bits.join('') + '</div>' +
+    '</div>' +
+    '<div class="ptabs" role="tablist">' +
+      '<button class="ptab" role="tab" data-act="ptab" data-v="posts" aria-label="Publications" aria-selected="' + !likesTab + '">' + ic('grid', 22) + '</button>' +
+      '<button class="ptab" role="tab" data-act="ptab" data-v="likes" aria-label="J’aime" aria-selected="' + likesTab + '">' + ic('heart', 22) + '</button></div>' +
+    '<div class="pbody">' + (list === null
+      ? emptyBlock('heart', 'Chargement…', true)
+      : list.length
+        ? '<div class="grid">' + list.map(tile).join('') + '</div>' + (more ? moreBtn(likesTab ? 'more-liked' : 'more-mine') : '')
+        : emptyBlock(likesTab ? 'heart' : 'image', likesTab ? 'Aucune publication aimée pour le moment' : 'Aucune publication pour le moment', true)) + '</div>';
+  sc.scrollTop = top;
+}
+async function loadLiked() {
+  try {
+    const r = await api.likedPosts(null);
+    S.liked = ingest(r.posts);
+    S.likedMore = r.more;
+  } catch (e) { if (!S.liked) S.liked = []; toast(e.message || 'Chargement impossible'); }
+  if (S.ptab === 'likes') renderProfile();
+}
+async function loadMoreOf(kind) {
+  const likes = kind === 'liked', arr = likes ? S.liked : S.mine;
+  if (S.busy[kind] || !arr || !arr.length || !(likes ? S.likedMore : S.mineMore)) return;
+  S.busy[kind] = true;
+  try {
+    const last = arr[arr.length - 1];
+    const r = likes ? await api.likedPosts(last.seq) : await api.userPosts('me', last.seq);
+    arr.push.apply(arr, ingest(r.posts).filter(notIn(arr)));
+    if (likes) S.likedMore = r.more; else S.mineMore = r.more;
+  } catch (e) { toast(e.message || 'Chargement impossible'); }
+  S.busy[kind] = false;
+  renderProfile();
+}
+
+/* liste plein écran des publications, ouverte depuis la grille du profil */
+const postsEntry = {
+  show() { const el = $('#posts'); el.classList.add('open'); el.setAttribute('aria-hidden', 'false'); },
+  hide() { const el = $('#posts'); el.classList.remove('open'); el.setAttribute('aria-hidden', 'true'); renderProfile(); },
+};
+function renderPostsList(keepScroll) {
+  const box = $('#posts-list'), likesTab = S.ptab === 'likes', list = (likesTab ? S.liked : S.mine) || [], top = box.scrollTop;
+  box.innerHTML = '<div class="feed">' + list.map(postCard).join('') + '</div>' + ((likesTab ? S.likedMore : S.mineMore) ? moreBtn('more-list') : '');
+  box.scrollTop = keepScroll ? top : 0;
+}
+function openPostsList(startId) {
+  if (!((S.ptab === 'likes' ? S.liked : S.mine) || []).length) return;
+  $('#posts-title').textContent = S.ptab === 'likes' ? 'J’aime' : 'Publications';
+  renderPostsList(false);
+  if (Overlays.stack.indexOf(postsEntry) < 0) Overlays.open(postsEntry);
+  const box = $('#posts-list'), el = $('[data-post="' + CSS.escape(startId) + '"]', box);
+  box.scrollTop = el ? el.offsetTop : 0;
+}
+
+function applyMe(u) { S.me = u; S.users[u.id] = u; renderAll(); }
+function renderAll() { renderHome(); renderChats(); renderProfile(); }
+
+/* ---------- onglets ---------- */
+function buildTabbar() {
+  $('#tabbar').innerHTML = TABS.map(t => '<button class="tab" role="tab" data-act="tab" data-tab="' + t.id + '" aria-selected="false"><span class="ico"></span><span>' + t.label + '</span></button>').join('');
+}
+function toTop(view, smooth) {
+  const sc = view && $('.scroll', view);
+  if (sc) sc.scrollTo({ top: 0, behavior: smooth === false ? 'auto' : 'smooth' });
+}
+function goTab(t) {
+  const view = $('#v-' + t);
+  if (S.tab === t && view.classList.contains('active')) { toTop(view); if (t === 'home') refreshFeed(); return; }
+  S.tab = t;
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === 'v-' + t));
+  $$('#tabbar .tab').forEach(b => {
+    const on = b.dataset.tab === t, def = TABS.find(x => x.id === b.dataset.tab);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    $('.ico', b).innerHTML = on ? icf(def.ico, 22) : ic(def.ico, 22);
+  });
+  if (t === 'chats') renderChats();
+  if (t === 'profile') { renderProfile(); if (S.ptab === 'likes') loadLiked(); }
+}
+
+/* ---------- nouvelle publication ---------- */
+function openComposer(o) {
+  o = o || {};
+  let img = null, busy = false;
+  const me = S.me;
+  sheet(
+    '<header><h2>Créer une publication</h2><button class="icon-btn" data-close aria-label="Fermer">' + ic('x', 20) + '</button></header>' +
+    '<div class="body pad">' +
+      '<div class="author">' + avatar(me, 40) + '<div><b>' + esc(me.name) + '</b>' +
+        '<label class="vis" for="cp-vis"><span id="cp-vis-ic" class="i">' + ic('globe', 12) + '</span><select id="cp-vis" aria-label="Visibilité">' +
+        Object.keys(VIS).map(k => '<option value="' + k + '">' + VIS[k].label + '</option>').join('') + '</select>' + ic('chevdown', 12) + '</label></div></div>' +
+      '<textarea id="cp-text" class="cp-text" placeholder="Quoi de neuf ?" maxlength="1000" aria-label="Texte de la publication"></textarea>' +
+      '<div id="cp-img" class="cp-img" hidden></div>' +
+    '</div>' +
+    '<footer class="foot cp-foot"><label class="add-photo" for="cp-file">' + ic('camera', 20) + '<span>Photo</span></label>' +
+      '<input type="file" id="cp-file" accept="image/*" hidden>' +
+      '<button class="btn-primary" id="cp-go" type="button" disabled>Publier</button></footer>',
+    {
+      tall: true,
+      onMount(w, entry) {
+        const ta = $('#cp-text', w), go = $('#cp-go', w), file = $('#cp-file', w), box = $('#cp-img', w), vis = $('#cp-vis', w);
+        const sync = () => { go.disabled = busy || !(ta.value.trim() || img); };
+        const setImg = data => {
+          img = data;
+          box.hidden = !data;
+          box.innerHTML = data ? '<img src="' + esc(data) + '" alt="Aperçu de la photo"><button type="button" id="cp-rm" aria-label="Retirer la photo">' + ic('x', 16) + '</button>' : '';
+          const rm = $('#cp-rm', w);
+          if (rm) rm.addEventListener('click', () => setImg(null));
+          sync();
+        };
+        ta.addEventListener('input', sync);
+        vis.addEventListener('change', () => { $('#cp-vis-ic', w).innerHTML = ic(VIS[vis.value].icon, 12); });
+        file.addEventListener('change', async () => {
+          const f = file.files[0];
+          file.value = '';
+          if (!f) return;
+          try { setImg(await imageToDataURL(f, PHOTO)); } catch (e) { toast(e.message || 'Photo impossible à charger'); }
+        });
+        go.addEventListener('click', async () => {
+          busy = true; sync();
+          go.textContent = img ? 'Envoi de la photo…' : 'Publication…';
+          try {
+            const p = ingest([await api.createPost({ text: ta.value, image: img, visibility: vis.value })])[0];
+            S.posts.unshift(p);
+            S.mine.unshift(p);
+            entry.close();
+            renderFeed();
+            renderProfile();
+            goTab('home');
+            toTop($('#v-home'));
+            toast('Publication partagée ✓');
+          } catch (e) { busy = false; go.textContent = 'Publier'; sync(); toast(e.message || 'Publication impossible'); }
+        });
+        if (o.photo) file.click(); else setTimeout(() => ta.focus({ preventScroll: true }), 150);
+      },
+    }
+  );
+}
+
+/* ---------- commentaires ---------- */
+async function openComments(postId, replacing) {
+  let post = postById(postId);
+  if (!post) {
+    try { const p = await api.post(postId); if (p) post = ingest([p])[0]; } catch (e) { /* message ci-dessous */ }
+    if (!post) { toast('Publication introuvable'); return; }
+  }
+  let list = [];
+  try { list = await api.comments(postId); } catch (e) { toast(e.message || 'Commentaires indisponibles'); return; }
+  const listHTML = () => list.length
+    ? list.map(c => '<div class="cm"><span class="hit" data-act="person" data-id="' + esc(c.authorId) + '">' + avatar(userOf(c.authorId), 32) + '</span><div class="cm-main"><div class="cm-bubble"><b>' + esc(userOf(c.authorId).name) + '</b><span>' + esc(c.text) + '</span></div><div class="cm-time">' + timeAgo(c.createdAt) + '</div></div></div>').join('')
+    : emptyBlock('comment', 'Aucun commentaire pour le moment.<br>Soyez le premier à réagir !', true);
+  sheet(
+    '<header><h2>Commentaires</h2><button class="icon-btn" data-close aria-label="Fermer">' + ic('x', 20) + '</button></header>' +
+    '<div class="body cm-body" id="cm-list">' + listHTML() + '</div>' +
+    '<form class="cm-form" id="cm-form">' + avatar(S.me, 32) +
+      '<input id="cm-input" placeholder="Écrire un commentaire…" maxlength="500" autocomplete="off" enterkeyhint="send" aria-label="Votre commentaire">' +
+      '<button class="send-btn" id="cm-send" type="submit" disabled aria-label="Envoyer">' + ic('send', 18) + '</button></form>',
+    {
+      tall: true,
+      replacing: replacing,
+      onMount(w) {
+        const form = $('#cm-form', w), input = $('#cm-input', w), send = $('#cm-send', w), box = $('#cm-list', w);
+        let sending = false;
+        box.scrollTop = box.scrollHeight;
+        input.addEventListener('input', () => { send.disabled = !input.value.trim(); });
+        send.addEventListener('pointerdown', e => e.preventDefault());
+        form.addEventListener('submit', async ev => {
+          ev.preventDefault();
+          const text = input.value.trim();
+          if (!text || sending) return;
+          sending = true;
+          try {
+            const c = await api.addComment(postId, text);
+            list.push(c);
+            post.commentCount = typeof c.commentCount === 'number' ? c.commentCount : list.length;
+            input.value = '';
+            send.disabled = true;
+            box.innerHTML = listHTML();
+            box.scrollTop = box.scrollHeight;
+            updatePostEls(postId);
+          } catch (e) { toast(e.message || 'Commentaire impossible'); }
+          sending = false;
+          input.focus();
+        });
+      },
+    }
+  );
+}
+
+/* ---------- notifications ---------- */
+function openNotifs() {
+  const rows = S.notifs.map(n => {
+    const u = userOf(n.userId), who = '<b>' + esc(u.name) + '</b>';
+    const text = n.type === 'like' ? who + ' a aimé votre publication' : n.type === 'comment' ? who + ' a commenté votre publication' : who + ' a commencé à vous suivre';
+    const ico = n.type === 'like' ? 'thumb' : n.type === 'comment' ? 'comment' : 'userplus';
+    return '<div class="notif' + (n.read ? '' : ' new') + '" role="button" tabindex="0" data-pid="' + esc(n.postId || '') + '" data-u="' + esc(n.userId) + '">' + avatar(u, 38) +
+      '<div class="notif-main">' + text + '<small>' + timeAgo(n.at) + '</small></div><span class="notif-ic">' + ic(ico, 14) + '</span></div>';
+  }).join('');
+  sheet(
+    '<header><h2>Notifications</h2><button class="icon-btn" data-close aria-label="Fermer">' + ic('x', 20) + '</button></header>' +
+    '<div class="body">' + (rows || emptyBlock('bell', 'Aucune notification', true)) + '</div>',
+    {
+      onMount(w, entry) {
+        w.addEventListener('click', ev => {
+          const r = ev.target.closest('.notif');
+          if (!r) return;
+          if (r.dataset.pid) openComments(r.dataset.pid, entry);
+          else if (r.dataset.u) openPerson(r.dataset.u, entry);
+          else entry.close();
+        });
+      },
+    }
+  );
+  if (S.notifs.some(n => !n.read)) {
+    api.markNotifsRead().catch(() => {});
+    setTimeout(() => { S.notifs.forEach(n => { n.read = true; }); updateBell(); }, 400);
+  }
+}
+
+/* ---------- menu d'une publication ---------- */
+function openPostMenu(id) {
+  const p = postById(id);
+  if (!p) return;
+  const mine = p.authorId === S.me.id, items = [];
+  if (p.text) items.push(['copy', 'Copier le texte', 'copy', '']);
+  items.push(mine ? ['delete', 'Supprimer la publication', 'trash', 'danger'] : ['report', 'Signaler la publication', 'flag', '']);
+  sheet(
+    '<div class="menu">' + items.map(i => '<button type="button" data-m="' + i[0] + '" class="' + i[3] + '">' + ic(i[2], 20) + '<span>' + i[1] + '</span></button>').join('') + '</div>',
+    {
+      onMount(w, entry) {
+        w.addEventListener('click', async ev => {
+          const b = ev.target.closest('[data-m]');
+          if (!b) return;
+          const m = b.dataset.m;
+          if (m === 'delete') {
+            const ok = await confirmSheet({ title: 'Supprimer cette publication ?', text: 'Cette action est définitive.', ok: 'Supprimer', danger: true, replacing: entry });
+            if (ok) deletePost(id);
+            return;
+          }
+          entry.close();
+          if (m === 'copy') toast((await copyText(p.text)) ? 'Texte copié ✓' : 'Copie impossible ici');
+          if (m === 'report') toast('Merci, signalement envoyé');
+        });
+      },
+    }
+  );
+}
+
+/* ---------- profil d'une autre personne ---------- */
+function personHead(u) {
+  const d = new Date(u.joinedAt), bits = [];
+  if (u.city) bits.push('<span>' + ic('pin', 13) + esc(u.city) + '</span>');
+  bits.push('<span>' + ic('calendar', 13) + 'Inscrit en ' + MONTHS_FULL[d.getMonth()] + ' ' + d.getFullYear() + '</span>');
+  return '<div class="p-head">' + avatar(u, 84) +
+    '<p class="p-handle">@' + esc(u.handle) + '</p>' +
+    '<div class="p-stats">' +
+      '<div class="p-stat"><b>' + compact(u.following) + '</b><span>Abonnements</span></div>' +
+      '<div class="p-stat"><b>' + compact(u.followers) + '</b><span>Abonnés</span></div></div>' +
+    '<div class="p-btns"><button class="btn-follow' + (u.followedByMe ? ' on' : '') + '" type="button" data-pm="follow">' + (u.followedByMe ? 'Abonné ✓' : 'Suivre') + '</button>' +
+      '<button class="btn-grey" type="button" data-pm="msg">Message</button></div>' +
+    (u.bio ? '<p class="p-bio">' + esc(u.bio) + '</p>' : '') +
+    '<div class="p-meta">' + bits.join('') + '</div></div>';
+}
+function openPerson(id, replacing) {
+  if (!id) return;
+  if (id === 'me') { if (!Overlays.stack.length) goTab('profile'); return; }
+  let u = S.users[id] || { id: id, name: 'Profil', handle: '', color: 6, followers: 0, following: 0, joinedAt: Date.now() };
+  let posts = [], more = false, ready = false, busy = false;
+  sheet(
+    '<header><h2 id="pp-title">' + esc(u.name) + '</h2><button class="icon-btn" data-close aria-label="Fermer">' + ic('x', 20) + '</button></header>' +
+    '<div class="body" id="pp-body"></div>',
+    {
+      tall: true,
+      replacing: replacing,
+      onMount(w, entry) {
+        const body = $('#pp-body', w), title = $('#pp-title', w);
+        const draw = () => {
+          const top = body.scrollTop;
+          body.innerHTML = personHead(u) + (ready
+            ? '<div class="s-sec">Publications</div>' + (posts.length
+              ? '<div class="feed">' + posts.map(postCard).join('') + '</div>' + (more ? '<button class="more-btn" type="button" data-pm="more">Voir plus</button>' : '')
+              : emptyBlock('image', 'Aucune publication pour le moment', true))
+            : emptyBlock('image', 'Chargement…', true));
+          title.textContent = u.name;
+          body.scrollTop = top;
+        };
+        draw();
+        api.person(id).then(r => {
+          u = r.user;
+          posts = ingest(r.posts);
+          more = r.more;
+          ready = true;
+          draw();
+        }).catch(e => { toast(e.message || 'Profil introuvable'); entry.close(); });
+        w.addEventListener('click', async ev => {
+          const b = ev.target.closest('[data-pm]');
+          if (!b || busy) return;
+          const k = b.dataset.pm;
+          if (k === 'msg') { startDM(id, entry); return; }
+          busy = true;
+          if (k === 'follow') {
+            const on = !u.followedByMe, step = on ? 1 : -1;
+            u.followedByMe = on;
+            u.followers = Math.max(0, (u.followers | 0) + step);
+            draw();
+            try {
+              const r = await api.follow(id, on);
+              Object.assign(u, r.user);
+              if (S.me) Object.assign(S.me, r.me);
+              renderProfile();
+            } catch (e) {
+              u.followedByMe = !on;
+              u.followers = Math.max(0, (u.followers | 0) - step);
+              toast(e.message || 'Action impossible');
+            }
+            draw();
+          } else if (k === 'more') {
+            b.textContent = 'Chargement…';
+            try {
+              const r = await api.userPosts(id, posts[posts.length - 1].seq);
+              posts = posts.concat(ingest(r.posts).filter(notIn(posts)));
+              more = r.more;
+            } catch (e) { toast(e.message || 'Chargement impossible'); }
+            draw();
+          }
+          busy = false;
+        });
+      },
+    }
+  );
+}
+
+/* ---------- réglages & profil ---------- */
+function openSettings() {
+  sheet(
+    '<header><h2>Réglages</h2><button class="icon-btn" data-close aria-label="Fermer">' + ic('x', 20) + '</button></header>' +
+    '<div class="menu">' +
+      '<button type="button" data-m="edit">' + ic('user', 20) + '<span>Modifier le profil</span></button>' +
+      '<button type="button" data-m="share">' + ic('share', 20) + '<span>Partager mon profil</span></button>' +
+      (BUILD_ONLINE
+        ? '<button type="button" data-m="logout">' + ic('back', 20) + '<span>Se déconnecter</span></button>' +
+          '<button type="button" data-m="delete" class="danger">' + ic('trash', 20) + '<span>Supprimer mon compte</span></button>' +
+          '<p class="sub">KODA · version 1.0 · ' + (api.live ? 'messages en direct.' : 'les messages se mettent à jour automatiquement.') + '</p></div>'
+        : '<button type="button" data-m="reset" class="danger">' + ic('reset', 20) + '<span>Réinitialiser les données de démo</span></button>' +
+          '<p class="sub">KODA · version 0.1 · mode local : les données sont enregistrées sur cet appareil.</p></div>'),
+    {
+      onMount(w, entry) {
+        w.addEventListener('click', async ev => {
+          const b = ev.target.closest('[data-m]');
+          if (!b) return;
+          const m = b.dataset.m;
+          if (m === 'edit') openEditProfile(entry);
+          else if (m === 'share') {
+            entry.close();
+            shareProfile();
+          } else if (m === 'reset') {
+            const ok = await confirmSheet({ title: 'Réinitialiser les données ?', text: 'Vos publications, messages et modifications seront remplacés par les données de démonstration.', ok: 'Réinitialiser', danger: true, replacing: entry });
+            if (ok) { await api.reset(); await loadAll(); S.ptab = 'posts'; renderAll(); goTab('home'); toast('Données réinitialisées'); }
+          } else if (m === 'logout') {
+            const ok = await confirmSheet({ title: 'Se déconnecter ?', text: 'Tu pourras te reconnecter avec ton nom d’utilisateur et ton mot de passe.', ok: 'Se déconnecter', replacing: entry });
+            if (ok) { await api.logout(); signedOut(); }
+          } else if (m === 'delete') openDeleteAccount(entry);
+        });
+      },
+    }
+  );
+}
+
+function openDeleteAccount(replacing) {
+  sheet(
+    '<header><h2>Supprimer mon compte</h2><button class="icon-btn" data-close aria-label="Fermer">' + ic('x', 20) + '</button></header>' +
+    '<div class="body pad"><p class="note">Ton profil, tes publications, tes messages et tes abonnements seront supprimés définitivement. Cette action est irréversible.</p>' +
+      '<div class="field"><label for="da-pass">Confirme avec ton mot de passe</label><input id="da-pass" type="password" maxlength="72" autocomplete="current-password"></div>' +
+      '<p class="err" id="da-err" hidden></p></div>' +
+    '<footer class="foot"><button class="btn-primary danger" id="da-go" type="button">Supprimer définitivement</button></footer>',
+    {
+      replacing: replacing,
+      onMount(w) {
+        const pass = $('#da-pass', w), err = $('#da-err', w), go = $('#da-go', w);
+        pass.addEventListener('input', () => { err.hidden = true; });
+        go.addEventListener('click', async () => {
+          if (!pass.value) { err.textContent = 'Entre ton mot de passe pour confirmer.'; err.hidden = false; return; }
+          go.disabled = true;
+          err.hidden = true;
+          try {
+            await api.deleteAccount(pass.value);
+            signedOut();
+            toast('Compte supprimé');
+          } catch (e) {
+            err.textContent = e.code === 'KODA_BAD_LOGIN' ? 'Mot de passe incorrect.' : (e.message || 'Suppression impossible.');
+            err.hidden = false;
+            go.disabled = false;
+          }
+        });
+      },
+    }
+  );
+}
+
+function openEditProfile(replacing) {
+  const me = S.me;
+  let newAvatar;
+  sheet(
+    '<header><h2>Modifier le profil</h2><button class="icon-btn" data-close aria-label="Fermer">' + ic('x', 20) + '</button></header>' +
+    '<div class="body pad" id="ep-form">' +
+      '<div class="ep-avatar"><span id="ep-av">' + avatar(me, 72) + '</span><label class="btn-link" for="ep-file">Changer la photo</label><input type="file" id="ep-file" accept="image/*" hidden></div>' +
+      '<div class="field"><label for="ep-name">Nom</label><input id="ep-name" maxlength="40" value="' + esc(me.name) + '" autocomplete="off"></div>' +
+      '<div class="field"><label for="ep-handle">Nom d’utilisateur</label><div class="at"><i>@</i><input id="ep-handle" maxlength="24" value="' + esc(me.handle) + '" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></div></div>' +
+      '<div class="field"><label for="ep-bio">Bio</label><textarea id="ep-bio" rows="3" maxlength="150" placeholder="Parlez de vous en quelques mots">' + esc(me.bio) + '</textarea></div>' +
+      '<div class="field"><label for="ep-city">Ville</label><input id="ep-city" maxlength="40" value="' + esc(me.city) + '" autocomplete="off"></div>' +
+      '<p class="err" id="ep-err" hidden></p>' +
+    '</div>' +
+    '<footer class="foot"><button class="btn-primary" id="ep-save" type="button">Enregistrer</button></footer>',
+    {
+      tall: true,
+      replacing: replacing,
+      onMount(w, entry) {
+        const val = n => $('#ep-' + n, w).value, err = $('#ep-err', w), save = $('#ep-save', w);
+        w.addEventListener('input', () => { err.hidden = true; });
+        $('#ep-file', w).addEventListener('change', async ev => {
+          const f = ev.target.files[0];
+          ev.target.value = '';
+          if (!f) return;
+          try {
+            newAvatar = await imageToDataURL(f, AVATAR);
+            $('#ep-av', w).innerHTML = avatar({ name: val('name') || me.name, color: me.color, avatar: newAvatar }, 72);
+          } catch (e) { toast(e.message || 'Photo impossible à charger'); }
+        });
+        $('#ep-handle', w).addEventListener('input', ev => { ev.target.value = ev.target.value.replace(/[^A-Za-z0-9_.]/g, ''); });
+        save.addEventListener('click', async () => {
+          save.disabled = true;
+          err.hidden = true;
+          const patch = { name: val('name'), handle: val('handle'), bio: val('bio'), city: val('city') };
+          if (newAvatar !== undefined) patch.avatar = newAvatar;
+          try {
+            applyMe(await api.updateMe(patch));
+            entry.close();
+            toast('Profil mis à jour ✓');
+          } catch (e) { err.textContent = e.message || 'Enregistrement impossible.'; err.hidden = false; save.disabled = false; }
+        });
+      },
+    }
+  );
+}
+
+async function onAvatarPicked(ev) {
+  const f = ev.target.files[0];
+  ev.target.value = '';
+  if (!f) return;
+  try {
+    const data = await imageToDataURL(f, AVATAR);
+    applyMe(await api.updateMe({ avatar: data }));
+    toast('Photo de profil mise à jour ✓');
+  } catch (e) { toast(e.message || 'Impossible de changer la photo'); }
+}
+
+/* ---------- nouvelle discussion & recherche ---------- */
+const personRow = (u, chip) => '<div class="person" role="button" tabindex="0" data-u="' + esc(u.id) + '">' + avatar(u, 40) + '<div><b>' + esc(u.name) + '</b><small>@' + esc(u.handle) + '</small></div>' + (chip ? '<span class="chip">Message</span>' : '') + '</div>';
+
+function openNewChat() {
+  sheet(
+    '<header><h2>Nouvelle discussion</h2><button class="icon-btn" data-close aria-label="Fermer">' + ic('x', 20) + '</button></header>' +
+    '<div class="searchbar" style="margin:4px 14px 8px">' + ic('search', 18) + '<input id="nc-input" type="search" placeholder="Rechercher un contact" autocomplete="off" enterkeyhint="search" aria-label="Rechercher un contact"></div>' +
+    '<div class="body" id="nc-list"></div>',
+    {
+      tall: true,
+      onMount(w, entry) {
+        const input = $('#nc-input', w), list = $('#nc-list', w);
+        let seq = 0, timer = 0;
+        const draw = async () => {
+          const my = ++seq;
+          let rows = [];
+          try { rows = await api.people(input.value.trim()); } catch (e) { if (my === seq) list.innerHTML = emptyBlock('search', esc(e.message || 'Recherche impossible'), true); return; }
+          if (my !== seq) return;
+          list.innerHTML = rows.length ? rows.map(u => personRow(u)).join('') : emptyBlock('search', 'Aucun contact trouvé', true);
+        };
+        draw();
+        input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(draw, SEARCH_WAIT); });
+        list.addEventListener('click', ev => { const r = ev.target.closest('[data-u]'); if (r) startDM(r.dataset.u, entry); });
+      },
+    }
+  );
+}
+
+const searchEntry = {
+  show() {
+    const el = $('#search');
+    el.classList.add('open');
+    el.setAttribute('aria-hidden', 'false');
+    renderSearch('');
+    setTimeout(() => $('#s-input').focus({ preventScroll: true }), 280);
+  },
+  hide() {
+    const el = $('#search'), input = $('#s-input');
+    el.classList.remove('open');
+    el.setAttribute('aria-hidden', 'true');
+    input.blur();
+    input.value = '';
+  },
+};
+function openSearch() { if (Overlays.stack.indexOf(searchEntry) < 0) Overlays.open(searchEntry); }
+let searchSeq = 0, searchTimer = 0;
+async function renderSearch(raw) {
+  const my = ++searchSeq, q = norm(raw.trim()), box = $('#s-results');
+  let people = [], failed = '';
+  try { people = await api.people(raw.trim()); } catch (e) { failed = e.message || 'Recherche impossible'; }
+  if (my !== searchSeq) return;
+  const posts = q ? S.posts.filter(p => norm(p.text).indexOf(q) > -1 || norm(userOf(p.authorId).name).indexOf(q) > -1) : [];
+  let html = '';
+  if (people.length) html += '<div class="s-sec">' + (q ? 'Personnes' : 'Suggestions') + '</div>' + people.map(u => personRow(u, true)).join('');
+  if (posts.length) html += '<div class="s-sec">Publications</div><div class="feed">' + posts.map(postCard).join('') + '</div>';
+  if (!html) html = failed ? emptyBlock('search', esc(failed)) : emptyBlock('search', 'Aucun résultat pour « ' + esc(raw.trim()) + ' »');
+  box.innerHTML = html;
+}
+
+/* ---------- actions (délégation de clics) ---------- */
+const ACT = {
+  tab: t => goTab(t.dataset.tab),
+  top: () => { const v = $('.view.active'); toTop(v); if (v && v.id === 'v-home') refreshFeed(); },
+  'open-post': t => openPostsList(t.dataset.id),
+  'share-profile': () => shareProfile(),
+  search: () => openSearch(),
+  notifs: () => openNotifs(),
+  compose: () => openComposer(),
+  'compose-photo': () => openComposer({ photo: true }),
+  like: t => toggleLike(t.dataset.id),
+  comments: t => openComments(t.dataset.id),
+  share: t => sharePost(t.dataset.id),
+  'post-menu': t => openPostMenu(t.dataset.id),
+  person: t => openPerson(t.dataset.id),
+  'open-chat': t => openChat(t.dataset.id),
+  'new-chat': () => openNewChat(),
+  settings: () => openSettings(),
+  'edit-profile': () => openEditProfile(),
+  'pick-avatar': () => $('#avatar-file').click(),
+  ptab: t => {
+    S.ptab = t.dataset.v;
+    renderProfile();
+    if (S.ptab === 'likes') loadLiked();
+  },
+  'more-feed': () => loadMoreFeed(),
+  'more-mine': () => loadMoreOf('mine'),
+  'more-liked': () => loadMoreOf('liked'),
+  'more-list': async () => { await loadMoreOf(S.ptab === 'likes' ? 'liked' : 'mine'); renderPostsList(true); },
+  older: () => loadOlder(),
+  pending: () => showPending(),
+  back: () => { const top = Overlays.top(); if (top) Overlays.close(top); },
+};
+
+/* ---------- liaison globale ---------- */
+function refreshTimes() { $$('[data-ts]').forEach(el => { el.textContent = timeAgo(+el.dataset.ts); }); }
+/* Clavier ouvert = un champ texte a le focus ET la zone visible a perdu > 120 px par rapport à avant le focus.
+   On masque alors la barre d'onglets (comme une vraie app) et on cale l'app sur la zone visible. */
+let baseH = 0, baseW = 0;
+const FIELD = 'input:not([type=file]):not([type=checkbox]):not([type=radio]),textarea,[contenteditable=""],[contenteditable="true"]';
+function fitViewport() {
+  const vv = window.visualViewport, app = $('#app');
+  const h = Math.round(vv ? vv.height : window.innerHeight), w = Math.round(vv ? vv.width : window.innerWidth);
+  const a = document.activeElement, typing = !!(a && a.matches && a.matches(FIELD));
+  if (!baseH || Math.abs(w - baseW) > 40 || !typing) { baseH = h; baseW = w; }
+  const kb = typing && baseH - h > 120;
+  app.classList.toggle('kb', kb);
+  if (kb) document.documentElement.style.setProperty('--app-h', h + 'px');
+  else document.documentElement.style.removeProperty('--app-h');
+}
+/* Rien ne doit jamais décaler la coque : le navigateur fait parfois défiler un conteneur « overflow:hidden »
+   pour montrer un champ ; on remet immédiatement à zéro. */
+const NO_SCROLL = '#app,#views,.view,#chat,.fs,#sheet-root,.sheet-wrap,.sheet';
+function lockShell() {
+  document.addEventListener('scroll', e => {
+    const t = e.target;
+    if (t === document) { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); return; }
+    if (t.matches && t.matches(NO_SCROLL) && (t.scrollTop || t.scrollLeft)) { t.scrollTop = 0; t.scrollLeft = 0; }
+  }, true);
+  document.addEventListener('focusin', e => {
+    setTimeout(fitViewport, 60);
+    const t = e.target; // sur l'écran de connexion, on garde le champ visible au-dessus du clavier
+    if (t && t.closest && t.closest('#auth')) setTimeout(() => { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) { /* ignoré */ } }, 320);
+  });
+  document.addEventListener('focusout', () => setTimeout(fitViewport, 60));
+  /* ombre sous l'en-tête dès que la liste a défilé */
+  $$('.view').forEach(v => {
+    const sc = $('.scroll', v), bar = $('.bar', v);
+    if (sc && bar) sc.addEventListener('scroll', () => bar.classList.toggle('scrolled', sc.scrollTop > 4), { passive: true });
+  });
+}
+function bindGlobal() {
+  $('#app').addEventListener('click', e => {
+    const t = e.target.closest('[data-act]');
+    if (!t) return;
+    const fn = ACT[t.dataset.act];
+    if (fn) fn(t, e);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { const top = Overlays.top(); if (top) Overlays.close(top); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('[role="button"]')) { e.preventDefault(); e.target.click(); }
+  });
+  window.addEventListener('popstate', () => Overlays.pop());
+  lockShell();
+  $('#chat-search').addEventListener('input', renderChats);
+  $('#s-input').addEventListener('input', e => { const v = e.target.value; clearTimeout(searchTimer); searchTimer = setTimeout(() => renderSearch(v), SEARCH_WAIT); });
+  $('#s-results').addEventListener('click', e => {
+    const r = e.target.closest('.person');
+    if (!r) return;
+    if (e.target.closest('.chip')) startDM(r.dataset.u, searchEntry); else openPerson(r.dataset.u);
+  });
+
+  const ta = $('#msg-input'), btn = $('#send-btn');
+  ta.addEventListener('input', () => { autoGrow(ta); btn.disabled = !ta.value.trim(); });
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && window.matchMedia('(pointer:fine)').matches) { e.preventDefault(); sendMsg(); } });
+  $('#send-form').addEventListener('submit', e => { e.preventDefault(); sendMsg(); });
+  btn.addEventListener('pointerdown', e => e.preventDefault());
+  $('#avatar-file').addEventListener('change', onAvatarPicked);
+
+  /* images : la place est réservée pendant le chargement ; une image cassée disparaît au lieu d'afficher une icône d'erreur */
+  document.addEventListener('load', e => { const t = e.target; if (t && t.classList && t.classList.contains('post-img')) t.classList.add('ld'); }, true);
+  document.addEventListener('error', e => { const t = e.target; if (t && t.classList && t.classList.contains('post-img')) t.classList.add('ld', 'broken'); }, true);
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitViewport);
+    window.visualViewport.addEventListener('scroll', () => window.scrollTo(0, 0));
+  }
+  window.addEventListener('resize', fitViewport);
+  setInterval(refreshTimes, 60000);
+}
+
+async function loadAll() {
+  const d = await api.load();
+  S.users = {};
+  d.users.forEach(u => { S.users[u.id] = u; });
+  S.me = d.me;
+  S.users[d.me.id] = d.me;
+  S.cache = {};
+  S.posts = ingest(d.posts);
+  S.feedMore = !!d.more;
+  S.pending = [];
+  S.pendingGap = false;
+  S.convs = d.convs;
+  S.notifs = d.notifs;
+  S.msgs = {};
+  S.msgMore = {};
+  const m = await api.userPosts('me', null);
+  S.mine = ingest(m.posts);
+  S.mineMore = m.more;
+  S.liked = null;
+  S.likedMore = false;
+}
+
+/* ---------- compte : connexion, inscription, déconnexion (version en ligne) ---------- */
+const logoSVG = (cls, k) => '<svg class="logo ' + cls + '" viewBox="0 0 238 60" aria-hidden="true"><defs><clipPath id="clip-k' + k + '"><rect x="0" y="0" width="50" height="60"/></clipPath><clipPath id="clip-a' + k + '"><rect x="180" y="0" width="58" height="60"/></clipPath></defs>' +
+  '<g clip-path="url(#clip-k' + k + ')" fill="currentColor" stroke="currentColor"><rect x="0" y="0" width="13" height="60" stroke="none"/><path d="M4 48 44.5-6" fill="none" stroke-width="13"/><path d="M18 31.5 47 72" fill="none" stroke-width="13"/></g>' +
+  '<circle cx="84" cy="30" r="23.5" fill="none" stroke="currentColor" stroke-width="13"/>' +
+  '<path fill="currentColor" fill-rule="evenodd" d="M122 0H144A30 30 0 0 1 144 60H122ZM135 13H144A17 17 0 0 1 144 47H135Z"/>' +
+  '<g clip-path="url(#clip-a' + k + ')" fill="none" stroke="currentColor" stroke-width="13"><path d="M210-4 188 64M210-4 232 64"/></g>' +
+  '<rect x="198" y="37" width="24" height="11" fill="currentColor"/></svg>';
+
+let authMode = 'login', oopsRetry = null;
+function buildAuth() {
+  const app = $('#app');
+  const auth = document.createElement('section');
+  auth.id = 'auth';
+  auth.hidden = true;
+  auth.setAttribute('aria-label', 'Connexion');
+  auth.innerHTML =
+    '<div class="auth-scroll"><div class="auth-box">' + logoSVG('auth-logo', '2') +
+      '<p class="auth-tag">Publie, discute, reste en contact.</p>' +
+      '<div class="auth-tabs" role="tablist"><button type="button" role="tab" data-am="login" aria-selected="true">Connexion</button><button type="button" role="tab" data-am="signup" aria-selected="false">Créer un compte</button></div>' +
+      '<form id="auth-form" novalidate>' +
+        '<div class="field" id="au-name-f" hidden><label for="au-name">Nom affiché</label><input id="au-name" maxlength="40" autocomplete="name" placeholder="Ton prénom ou pseudo"></div>' +
+        '<div class="field"><label for="au-handle">Nom d’utilisateur</label><div class="at"><i>@</i><input id="au-handle" maxlength="24" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" enterkeyhint="next"></div></div>' +
+        '<div class="field"><label for="au-pass">Mot de passe</label><div class="at"><input id="au-pass" type="password" maxlength="72" autocomplete="current-password" enterkeyhint="go"><button type="button" class="pw-eye" id="au-eye">Afficher</button></div></div>' +
+        '<p class="err" id="au-err" hidden></p>' +
+        '<button class="btn-primary" id="au-go" type="submit">Se connecter</button>' +
+      '</form>' +
+      '<p class="auth-foot">Pas d’e-mail ni de numéro à fournir. Ton mot de passe est stocké chiffré.</p>' +
+    '</div></div>';
+  const oops = document.createElement('section');
+  oops.id = 'oops';
+  oops.hidden = true;
+  oops.setAttribute('aria-label', 'Connexion impossible');
+  oops.innerHTML = '<div class="auth-scroll"><div class="auth-box center">' + logoSVG('auth-logo', '3') +
+    '<h2>Connexion impossible</h2><p id="oops-msg" class="note"></p><button class="btn-primary" id="oops-retry" type="button">Réessayer</button></div></div>';
+  app.appendChild(auth);
+  app.appendChild(oops);
+
+  const err = $('#au-err'), go = $('#au-go'), pass = $('#au-pass');
+  auth.addEventListener('click', e => { const b = e.target.closest('[data-am]'); if (b) setAuthMode(b.dataset.am); });
+  $('#au-eye').addEventListener('click', () => {
+    const show = pass.type === 'password';
+    pass.type = show ? 'text' : 'password';
+    $('#au-eye').textContent = show ? 'Masquer' : 'Afficher';
+  });
+  auth.addEventListener('input', () => { err.hidden = true; });
+  $('#au-handle').addEventListener('input', e => { e.target.value = e.target.value.replace(/[^A-Za-z0-9_.]/g, ''); });
+  $('#auth-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (go.disabled) return;
+    const handle = $('#au-handle').value.trim().replace(/^@/, ''), name = $('#au-name').value.trim().replace(/\s+/g, ' '), pw = pass.value;
+    const bad = m => { err.textContent = m; err.hidden = false; };
+    if (authMode === 'signup' && (name.length < 2 || name.length > 40)) return bad(ERR.KODA_NAME_INVALID);
+    if (!/^[A-Za-z0-9_.]{3,24}$/.test(handle)) return bad(authMode === 'signup' ? ERR.KODA_HANDLE_INVALID : ERR.KODA_BAD_LOGIN);
+    if (authMode === 'signup' ? pw.length < 6 : !pw) return bad(authMode === 'signup' ? ERR.KODA_PASSWORD_INVALID : ERR.KODA_BAD_LOGIN);
+    go.disabled = true;
+    go.textContent = authMode === 'signup' ? 'Création…' : 'Connexion…';
+    try {
+      if (authMode === 'signup') await api.signup(handle, pw, name); else await api.login(handle, pw);
+    } catch (ex) {
+      bad(ex.message || ERR.DEFAULT);
+      go.disabled = false;
+      setAuthMode(authMode, true);
+      return;
+    }
+    pass.value = '';
+    go.disabled = false;
+    setAuthMode(authMode, true);
+    try { await enterApp(); } catch (ex) { showOops(ex.message, enterApp); }
+  });
+  $('#oops-retry').addEventListener('click', () => { if (oopsRetry) oopsRetry(); });
+}
+function setAuthMode(m, keepErr) {
+  authMode = m;
+  $$('#auth [data-am]').forEach(b => b.setAttribute('aria-selected', b.dataset.am === m ? 'true' : 'false'));
+  $('#au-name-f').hidden = m !== 'signup';
+  $('#au-go').textContent = m === 'signup' ? 'Créer mon compte' : 'Se connecter';
+  $('#au-pass').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+  if (!keepErr) $('#au-err').hidden = true;
+}
+function showAuth(msg) {
+  $('#oops').hidden = true;
+  $('#auth').hidden = false;
+  setAuthMode(authMode);
+  if (msg) { $('#au-err').textContent = msg; $('#au-err').hidden = false; }
+}
+function hideAuth() {
+  const a = $('#auth'), o = $('#oops');
+  if (a) a.hidden = true;
+  if (o) o.hidden = true;
+}
+function showOops(msg, retry) {
+  oopsRetry = async () => {
+    const b = $('#oops-retry');
+    b.disabled = true;
+    b.textContent = 'Connexion…';
+    try { await retry(); } catch (e) { $('#oops-msg').textContent = e.message || 'Réessaie dans un instant.'; } finally { b.disabled = false; b.textContent = 'Réessayer'; }
+  };
+  $('#auth').hidden = true;
+  $('#oops-msg').textContent = msg || 'Vérifie ta connexion et réessaie.';
+  $('#oops').hidden = false;
+}
+function signedOut(msg) {
+  clearInterval(S.feedTimer);
+  Overlays.stack.splice(0).forEach(e => { try { e.hide(); } catch (err) { /* ignoré */ } });
+  Overlays.skips.length = 0;
+  Object.assign(S, { me: null, users: {}, posts: [], convs: [], notifs: [], msgs: {}, msgMore: {}, cache: {}, mine: [], mineMore: false, liked: null, likedMore: false, feedMore: false, pending: [], pendingGap: false, pendingMore: false, openConv: null, typing: null, tab: '', ptab: 'posts' });
+  ['#feed', '#feed-more', '#conv-list', '#p-scroll', '#msgs', '#s-results'].forEach(s => { $(s).innerHTML = ''; });
+  $('#new-pill').hidden = true;
+  $('#bell-dot').hidden = true;
+  showAuth(msg);
+}
+async function enterApp() {
+  await loadAll();
+  hideAuth();
+  buildTabbar();
+  renderAll();
+  S.tab = ''; // force l'affichage de l'accueil, même après une reconnexion
+  goTab('home');
+  api.start();
+  clearInterval(S.feedTimer);
+  if (BUILD_ONLINE) S.feedTimer = setInterval(() => { if (document.visibilityState === 'visible' && S.tab === 'home' && !Overlays.stack.length) refreshFeed({ silent: true }); }, 120000);
+}
+async function startSession() {
+  try {
+    const r = await api.init();
+    if (!r.authed) { showAuth(); return; }
+    await enterApp();
+  } catch (e) {
+    console.error(e);
+    showOops(e.message, startSession);
+  }
+}
+
+/* ===== KODA · démarrage ===== */
+(async function boot() {
+  hydrateIcons();
+  fitViewport();
+  bindGlobal();
+  if (BUILD_ONLINE) buildAuth();
+  api = BUILD_ONLINE ? RemoteAdapter : LocalAdapter;
+  api.on(onEvent);
+  await startSession();
+})();
+
+})();
+</script>
+</body>
+</html>
